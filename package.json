@@ -1,0 +1,25 @@
+{
+  "name": "hcm-compliance-platform",
+  "version": "1.0.0",
+  "private": true,
+  "description": "منصة امتثال رأس المال البشري — مجموعة السلام القابضة",
+  "main": "server.js",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning --env-file-if-exists=.env server.js",
+    "dev": "node --disable-warning=ExperimentalWarning --env-file-if-exists=.env --watch server.js",
+    "user": "node --disable-warning=ExperimentalWarning scripts/user.js",
+    "demo": "node --disable-warning=ExperimentalWarning scripts/seed-demo.js",
+    "test": "node --disable-warning=ExperimentalWarning --test test/api.test.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "nodemailer": "^10.5.0",
+    "qrcode": "^1.5.4",
+    "selfsigned": "^2.4.1",
+    "web-push": "^3.6.7"
+  }
+}

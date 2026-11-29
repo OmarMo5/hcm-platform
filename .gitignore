@@ -1,0 +1,30 @@
+# Dependencies (rebuilt with npm install)
+node_modules/
+
+# Live data: database, uploads, backups, 2FA key, push keys, certificates, logs
+data/
+demo-data/
+*.db
+*.db-wal
+*.db-shm
+*.key
+*.pem
+*.crt
+totp.key
+vapid.json
+
+# Local settings and secrets (.env.example is the safe template and is committed)
+.env
+.env.*
+!.env.example
+
+# Exports and deployment bundles
+*.zip
+*.pdf
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log

@@ -1,0 +1,13 @@
+@echo off
+chcp 65001 >nul
+cd /d "%~dp0"
+net session >nul 2>&1
+if errorlevel 1 (
+  echo.
+  echo   Right-click this file and choose "Run as administrator".
+  echo   اضغط بالزر الأيمن على الملف واختر "تشغيل كمسؤول".
+  pause
+  exit /b 1
+)
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\windows\install-service.ps1" -Https
+pause

@@ -1,0 +1,14 @@
+services:
+  hcm:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      ALLOW_SIGNUP: "true"
+      ALLOWED_EMAIL_DOMAINS: "asc.sa"
+      TRUST_PROXY: "true"
+    volumes:
+      - hcm-data:/data
+volumes:
+  hcm-data:

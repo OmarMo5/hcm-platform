@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تسجيل الدخول · منصة امتثال رأس المال البشري</title>
+<link rel="icon" href="/favicon.ico?v=2" sizes="48x48">
+<link rel="icon" href="/icons/favicon.svg?v=2" type="image/svg+xml">
+<link rel="icon" href="/icons/favicon-32.png?v=2" type="image/png" sizes="32x32">
+<link rel="icon" href="/icons/favicon-16.png?v=2" type="image/png" sizes="16x16">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#484D86">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=2">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap">
+<style>
+:root{--bg:#F3F4F6;--panel:#fff;--ink:#161616;--muted:#6C737F;--line:#D2D6DB;--purple:#484D86;--purple-soft:#ECEDF7;
+  --purple-line:#E5E7EB;--ring:rgba(72,77,134,.2);--bad:#DC2626;--bad-bg:#FEE4E2;--ok:#356B83;--ok-bg:#E8F1F5;
+  --shadow:0 14px 34px -14px rgba(59,7,100,.28);color-scheme:light}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#1B2130;--panel:#242B3C;--ink:#E8ECF3;--muted:#94A3B8;
+  --line:#36405A;--purple:#AEB3EC;--purple-soft:#323865;--purple-line:#36405A;--ring:rgba(174,179,236,.28);
+  --bad:#F2766B;--bad-bg:#3A1716;--ok:#9CCBE3;--ok-bg:#25394A;--shadow:0 14px 34px -14px rgba(0,0,0,.7);color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1B2130;--panel:#242B3C;--ink:#E8ECF3;--muted:#94A3B8;--line:#36405A;--purple:#AEB3EC;--purple-soft:#323865;
+  --purple-line:#36405A;--ring:rgba(174,179,236,.28);--bad:#F2766B;--bad-bg:#3A1716;--ok:#9CCBE3;--ok-bg:#25394A;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;display:grid;place-items:center;padding:24px 16px;background:var(--bg);color:var(--ink);
+  font:15px/1.7 "Cairo",Tahoma,sans-serif}
+.card{width:100%;max-width:420px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:28px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+.card::before{content:"";position:absolute;top:0;inset-inline-start:28px;width:56px;height:3px;border-radius:0 0 3px 3px;background:var(--purple)}
+.brand{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.brand img{height:44px;width:auto;object-fit:contain}
+.brand b{display:block;font-size:16px;font-weight:600}.brand .bt{border-inline-start:1px solid var(--line);padding-inline-start:12px}.brand small{color:var(--muted)}
+h1{font-size:22px;margin:0 0 4px}
+p.sub{color:var(--muted);margin:0 0 18px}
+label{display:block;font-weight:600;font-size:14px;margin-bottom:12px}
+input{display:block;width:100%;margin-top:6px;padding:10px 12px;border:1px solid var(--line);border-radius:4px;background:var(--panel);color:var(--ink);font:inherit}
+input:focus{outline:none;border-color:var(--purple);box-shadow:0 0 0 4px var(--ring)}
+button{width:100%;margin-top:6px;padding:11px;border:0;border-radius:4px;background:var(--purple);color:#fff;font:600 15px "Cairo",Tahoma,sans-serif;cursor:pointer}
+:root[data-theme="dark"] button{color:#1B2130}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) button{color:#1B2130}}
+button:disabled{opacity:.6;cursor:wait}
+.msg{padding:10px 12px;border-radius:10px;margin-bottom:14px;font-size:14px}
+.msg.bad{background:var(--bad-bg);color:var(--bad)}.msg.ok{background:var(--ok-bg);color:var(--ok)}
+.switch{text-align:center;margin:16px 0 0;font-size:14px;color:var(--muted)}
+.switch a{color:var(--purple);font-weight:700;text-decoration:none}
+[hidden]{display:none!important}
+
+.shell{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);width:100%;max-width:980px;border-radius:20px;overflow:hidden;box-shadow:var(--shadow);border:1px solid var(--line);background:var(--panel)}
+.shell .card{max-width:none;border:0;border-radius:0;box-shadow:none;display:flex;flex-direction:column;justify-content:center}
+.shell .card .brand{display:none}
+.shell .card::before{display:none}
+.panel{position:relative;overflow:hidden;color:#fff;padding:40px 36px;display:flex;flex-direction:column;gap:14px;background:linear-gradient(140deg,#3A3E73 0%,#484D86 40%,#356B83 80%,#3F7F98 100%)}
+.panel::after{content:"";position:absolute;inset:auto -80px -120px auto;width:320px;height:320px;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:radial-gradient(circle,rgba(255,255,255,.1),transparent 70%)}
+.panel-logo{background:#fff;border-radius:12px;padding:10px 14px;align-self:flex-start}
+.panel-logo img{height:44px;display:block}
+.panel h2{margin:12px 0 0;font-size:1.6rem;line-height:1.5}
+.panel p{margin:0;color:rgba(255,255,255,.88)}
+.panel ul{margin:8px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px}
+.panel li{display:flex;gap:10px;align-items:flex-start;color:rgba(255,255,255,.92);font-size:.92rem}
+.panel li::before{content:"✓";flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.18);font-size:.75rem;margin-top:2px}
+.panel small{margin-top:auto;color:rgba(255,255,255,.7)}
+:focus-visible{outline:3px solid var(--purple);outline-offset:2px}
+@media (max-width:820px){.shell{grid-template-columns:1fr;max-width:440px}.panel{padding:22px 24px;gap:8px}.panel ul,.panel small,.panel p{display:none}.panel h2{font-size:1.15rem;margin:4px 0 0}.shell .card .brand{display:none}
+.shell .card::before{display:none}}
+
+.gbtn{display:flex;align-items:center;justify-content:center;gap:10px;border:1px solid var(--line);border-radius:4px;padding:10px;text-decoration:none;color:var(--ink);font-weight:600;background:var(--panel);margin-bottom:6px}
+.gbtn:hover{border-color:var(--purple);background:var(--purple-soft)}
+.or{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:.8rem;margin:10px 0 14px}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+#code{font-size:1.4rem;letter-spacing:.4em;text-align:center}
+/* polish */
+input{min-height:46px;border-radius:10px;padding:10px 14px;transition:border-color .15s,box-shadow .15s}
+button{min-height:46px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.gbtn{border-radius:10px;min-height:46px}
+.card{position:relative}
+.lang-btn,button.lang-btn{position:absolute;top:16px;inset-inline-end:16px;width:auto;min-height:0;margin:0;padding:5px 12px;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--ink);font:600 13px "Cairo",Tahoma,sans-serif;gap:6px;z-index:2}
+.lang-btn:hover{border-color:var(--purple);background:var(--purple-soft)}
+:root[data-theme="dark"] .lang-btn{color:var(--ink)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .lang-btn{color:var(--ink)}}
+.lang-btn svg{width:15px;height:15px}
+h1{padding-inline-end:90px}
+.pw{position:relative;display:block}
+.pw input{padding-right:48px}
+.eye,button.eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);margin:0;width:36px;height:36px;min-height:0;padding:0;border:0;border-radius:8px;background:transparent;color:var(--muted)}
+.eye:hover,.eye.on{background:var(--purple-soft);color:var(--purple)}
+:root[data-theme="dark"] .eye{color:var(--muted)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .eye{color:var(--muted)}}
+.eye svg{width:18px;height:18px}
+.caps{margin:-6px 0 10px;font-size:12.5px;font-weight:600;color:#B45309;display:flex;align-items:center;gap:6px}
+.ferr{display:block;margin-top:5px;font-size:12.5px;font-weight:600;color:var(--bad)}
+label.invalid input{border-color:var(--bad);box-shadow:0 0 0 4px color-mix(in srgb,var(--bad) 14%,transparent)}
+.rules{list-style:none;margin:-2px 0 12px;padding:10px 12px;border-radius:10px;background:var(--bg);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px;font-size:12.5px;color:var(--muted)}
+.rules li{display:flex;align-items:center;gap:6px}
+.rules li::before{content:"";width:14px;height:14px;border-radius:50%;border:1.5px solid var(--line);flex:none;box-sizing:border-box}
+.rules li.ok{color:var(--ok);font-weight:600}
+.rules li.ok::before{border:0;background:var(--ok) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center/10px no-repeat}
+.who{display:inline-flex;align-items:center;gap:6px;margin:0 0 14px;padding:4px 12px;border-radius:999px;background:var(--purple-soft);color:var(--purple);font-size:13px;font-weight:700}
+button.busy{cursor:wait;opacity:.85}
+button.busy::before{content:"";width:16px;height:16px;border-radius:50%;border:2px solid currentColor;border-inline-end-color:transparent;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){button.busy::before{animation:none}}
+@media (max-width:480px){.card{padding:24px 20px}.rules{grid-template-columns:minmax(0,1fr)}}
+/* the ASG logo keeps its transparent background: shown on the white form, with a light-lettering version in dark mode */
+.panel .panel-logo{display:none}
+.shell .card .brand{display:flex;margin:0 0 18px;padding-inline-end:96px}
+.shell .card .brand .bt{display:none}
+.brand img{height:60px;width:auto}
+.brand .lg-d{display:none}
+:root[data-theme="dark"] .brand .lg-l{display:none} :root[data-theme="dark"] .brand .lg-d{display:block}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .brand .lg-l{display:none} :root:not([data-theme="light"]) .brand .lg-d{display:block}}
+@media (max-width:480px){.brand img{height:48px}}
+</style>
+</head>
+<body>
+<div class="shell">
+<aside class="panel" aria-hidden="true">
+  <div class="panel-logo"><img src="/brand-logo" alt=""></div>
+  <h2>منصة امتثال رأس المال البشري</h2>
+  <p>متابعة الامتثال الحكومي لشركات مجموعة السلام القابضة في مكان واحد.</p>
+  <ul>
+    <li>إدخال شهري موحّد لأرقام قوى ومدد والتأمينات ومقيم</li>
+    <li>مراجعة واعتماد على مرحلتين مع سجل تدقيق كامل</li>
+    <li>لوحات ومؤشرات معتمدة للمجموعة وكل شركة</li>
+  </ul>
+  <small>© مجموعة السلام القابضة</small>
+</aside>
+<main class="card">
+  <button type="button" class="lang-btn" id="lang"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg><span id="lang-t">English</span></button>
+  <div class="brand"><img class="lg-l" src="/brand-logo" alt="مجموعة السلام القابضة"><img class="lg-d" src="/brand-logo-dark" alt="" aria-hidden="true"><span class="bt"><b>منصة امتثال رأس المال البشري</b><small>مجموعة السلام القابضة</small></span></div>
+  <h1 id="title">تسجيل الدخول</h1>
+  <p class="sub" id="sub">استخدم حساب العمل للوصول إلى ملفات الامتثال المصرّح لك بها.</p>
+  <div class="msg bad" id="err" role="alert" hidden></div>
+  <div class="msg ok" id="first" hidden>لا توجد حسابات بعد. الحساب الأول الذي يُنشأ هنا يصبح <b>مدير رأس المال البشري</b> (مالك المنصة).</div>
+  <div class="msg ok" id="info" hidden></div>
+  <span class="who" id="who" dir="ltr" hidden></span>
+  <a class="gbtn" id="google" href="/api/auth/google" hidden><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.1-4.1 5.6l6.2 5.2C37 38.2 44 33 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg><span>الدخول بحساب Google</span></a>
+  <div class="or" id="or" hidden><span>أو بالبريد وكلمة المرور</span></div>
+  <form id="form" novalidate>
+    <label id="name-l" hidden>الاسم الكامل<input id="name" name="name" autocomplete="name" maxlength="80"></label>
+    <label id="email-l">البريد الإلكتروني<input id="email" name="email" type="email" autocomplete="username" required dir="ltr"></label>
+    <label id="password-l">كلمة المرور<span class="pw"><input id="password" name="password" type="password" autocomplete="current-password" required minlength="8" dir="ltr"><button type="button" class="eye" id="eye" aria-label="إظهار كلمة المرور" title="إظهار كلمة المرور"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></span></label>
+    <p class="caps" id="caps" role="status" hidden>⇪ زر الأحرف الكبيرة (Caps Lock) مفعّل</p>
+    <label id="password2-l" hidden>تأكيد كلمة المرور<input id="password2" type="password" autocomplete="new-password" minlength="8" dir="ltr"></label>
+    <ul class="rules" id="rules" aria-live="polite" hidden><li data-k="len">8 أحرف على الأقل</li><li data-k="mix">حروف وأرقام معًا</li><li data-k="easy">ليست سهلة التخمين</li><li data-k="same">مطابقة لحقل التأكيد</li></ul>
+    <label id="code-l" hidden>رمز التحقق<input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="14" dir="ltr" placeholder="000000"></label>
+    <button id="submit" type="submit">دخول</button>
+  </form>
+  <p class="switch" id="forgot-p" hidden><a href="#" id="forgot">نسيت كلمة المرور؟</a></p>
+  <p class="switch" id="recovery-p" hidden><a href="#" id="recovery">استخدم رمز استرداد بدلًا من ذلك</a></p>
+  <p class="switch" id="switch"></p>
+</main>
+</div>
+<script>
+(async () => {
+  try { const t = localStorage.getItem('hcm-color-mode'); if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t); } catch (e) {}
+  const $ = id => document.getElementById(id);
+  let isEn = false; try { isEn = localStorage.getItem('hcm-language') === 'en'; } catch (e) {}
+  $('lang-t').textContent = isEn ? 'العربية' : 'English';
+  $('lang').lang = isEn ? 'ar' : 'en';
+  $('lang').addEventListener('click', () => { try { localStorage.setItem('hcm-language', isEn ? 'ar' : 'en'); } catch (e) {} location.reload(); });
+  let recovery = false;
+  let cfg = { signup: true, firstRun: false, mail: false };
+  try { cfg = await (await fetch('/api/auth/config')).json(); } catch (e) {}
+  const qs = new URLSearchParams(location.search), token = qs.get('token');
+  let ticket = qs.get('ticket');
+  let mode = ticket ? 'code' : location.pathname === '/reset' && token ? 'reset' : location.pathname === '/register' || cfg.firstRun ? 'register' : 'login';
+  if (mode === 'register' && !cfg.signup) mode = 'login';
+  const link = (text, fn) => Object.assign(document.createElement('a'), { href: '#', textContent: text, onclick: e => { e.preventDefault(); fn(); } });
+  const setMode = (m, url) => { mode = m; recovery = false; if (url) history.replaceState(null, '', url + location.hash); $('info').hidden = true; paint(); };
+  function paint() {
+    const reg = mode === 'register', forgot = mode === 'forgot', reset = mode === 'reset', code = mode === 'code';
+    $('title').textContent = code ? 'التحقق بخطوتين' : reg ? 'إنشاء حساب' : forgot ? 'نسيت كلمة المرور' : reset ? 'تعيين كلمة مرور جديدة' : 'تسجيل الدخول';
+    $('sub').textContent = reg ? 'بعد إنشاء الحساب يعيّن لك مسؤول المنصة دورك ونطاق الشركات.'
+      : forgot ? (cfg.mail ? 'اكتب بريد العمل وسنرسل لك رابطًا لتعيين كلمة مرور جديدة.' : 'إعادة التعيين بالبريد غير مفعّلة في هذه المنصة. تواصل مع مدير رأس المال البشري أو مسؤول المنصة لتعيين كلمة مرور جديدة لك.')
+      : reset ? 'اختر كلمة مرور جديدة لا تقل عن 8 أحرف، فيها حروف وأرقام.' : code ? (recovery ? 'اكتب أحد رموز الاسترداد التي حفظتها عند تفعيل التحقق بخطوتين.' : 'اكتب الرمز المكوّن من 6 أرقام من تطبيق المصادقة في جوالك.') : 'استخدم حساب العمل للوصول إلى ملفات الامتثال المصرّح لك بها.';
+    $('who').hidden = !(code && $('email').value); $('who').textContent = $('email').value;
+    $('recovery-p').hidden = !code;
+    $('recovery').textContent = recovery ? 'استخدم رمز تطبيق المصادقة' : 'استخدم رمز استرداد بدلًا من ذلك';
+    $('code-l').firstChild.textContent = recovery ? 'رمز الاسترداد' : 'رمز التحقق';
+    $('code').maxLength = recovery ? 14 : 6; $('code').placeholder = recovery ? 'XXXX-XXXX' : '000000'; $('code').inputMode = recovery ? 'text' : 'numeric';
+    $('code').style.letterSpacing = recovery ? '.12em' : '';
+    $('rules').hidden = !(reg || reset);
+    document.querySelectorAll('.ferr').forEach(x => x.remove()); document.querySelectorAll('label.invalid').forEach(x => x.classList.remove('invalid'));
+    $('name-l').hidden = !reg;
+    $('email-l').hidden = reset || code || (forgot && !cfg.mail);
+    $('password-l').hidden = forgot || code;
+    $('code-l').hidden = !code;
+    $('google').hidden = $('or').hidden = !(cfg.google && mode === 'login');
+    $('password2-l').hidden = !(reset || reg);
+    $('form').hidden = forgot && !cfg.mail;
+    $('first').hidden = !(reg && cfg.firstRun);
+    $('password').autocomplete = reg || reset ? 'new-password' : 'current-password';
+    $('submit').textContent = reg ? 'إنشاء الحساب' : forgot ? 'إرسال الرابط' : reset ? 'حفظ والدخول' : code ? 'تحقق ودخول' : 'دخول';
+    $('err').hidden = true;
+    $('forgot-p').hidden = mode !== 'login';
+    $('switch').replaceChildren();
+    if (cfg.firstRun) return;
+    if (code) { $('code').focus(); $('switch').append(link('العودة لتسجيل الدخول', () => { ticket = null; setMode('login', '/login'); })); return; }
+    if (reg || forgot || reset) $('switch').append(reg ? 'لديك حساب؟ ' : '', link(reg ? 'تسجيل الدخول' : 'العودة لتسجيل الدخول', () => setMode('login', '/login')));
+    else if (cfg.signup) $('switch').append('ليس لديك حساب؟ ', link('إنشاء حساب', () => setMode('register', '/register')));
+    else $('switch').textContent = 'لإنشاء حساب تواصل مع مسؤول المنصة.';
+  }
+  $('forgot').addEventListener('click', e => { e.preventDefault(); setMode('forgot'); });
+  $('recovery').addEventListener('click', e => { e.preventDefault(); recovery = !recovery; $('code').value = ''; paint(); $('code').focus(); });
+  // show / hide the password, Caps Lock warning
+  $('eye').addEventListener('click', () => { const show = $('password').type === 'password'; ['password', 'password2'].forEach(id => { $(id).type = show ? 'text' : 'password'; });
+    $('eye').classList.toggle('on', show); const t = show ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'; $('eye').setAttribute('aria-label', t); $('eye').title = t; $('password').focus(); });
+  const caps = e => { if (e.getModifierState) $('caps').hidden = !e.getModifierState('CapsLock'); };
+  ['password', 'password2'].forEach(id => { $(id).addEventListener('keydown', caps); $(id).addEventListener('keyup', caps); $(id).addEventListener('blur', () => { $('caps').hidden = true; }); });
+  // password rules (same as the server)
+  const AR = new RegExp('[A-Za-z' + String.fromCharCode(0x600) + '-' + String.fromCharCode(0x6FF) + ']');
+  const RULES = {len:v => v.length >= 8, mix:v => AR.test(v) && /\d/.test(v), easy:v => v.length > 0 && !/^(.)\1+$/.test(v) && !/^(12345678|password|qwerty)/i.test(v), same:v => v.length > 0 && v === $('password2').value};
+  const rulesOk = () => { let all = true; for (const [k, fn] of Object.entries(RULES)) { const ok = fn($('password').value); all = all && ok; $('rules').querySelector('[data-k="' + k + '"]').classList.toggle('ok', ok); } return all; };
+  ['password', 'password2'].forEach(id => $(id).addEventListener('input', () => { if (mode === 'register' || mode === 'reset') rulesOk(); clearErr(id); }));
+  // field messages
+  const fieldErr = (id, msg) => { const l = $(id + '-l'); l.classList.add('invalid'); const m = document.createElement('small'); m.className = 'ferr'; m.id = id + '-e'; m.textContent = msg; l.append(m); $(id).setAttribute('aria-invalid', 'true'); $(id).setAttribute('aria-describedby', m.id); };
+  const clearErr = id => { const l = $(id + '-l'); l.classList.remove('invalid'); l.querySelector('.ferr')?.remove(); $(id).removeAttribute('aria-invalid'); $(id).removeAttribute('aria-describedby'); };
+  ['name', 'email', 'code'].forEach(id => $(id).addEventListener('input', () => clearErr(id)));
+  const validate = () => {
+    document.querySelectorAll('.ferr').forEach(x => x.remove()); document.querySelectorAll('label.invalid').forEach(x => x.classList.remove('invalid'));
+    const bad = [];
+    const need = id => !$(id + '-l').hidden;
+    if (need('name') && $('name').value.trim().length < 2) bad.push(['name', 'اكتب اسمك الكامل']);
+    if (need('email')) { const v = $('email').value.trim(); if (!v) bad.push(['email', 'اكتب بريدك الإلكتروني']); else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) bad.push(['email', 'صيغة البريد غير صحيحة، مثال: name@company.com']); }
+    if (need('password') && !$('password').value) bad.push(['password', 'اكتب كلمة المرور']);
+    else if (mode === 'register' || mode === 'reset') { rulesOk(); const v = $('password').value;
+      if (!(RULES.len(v) && RULES.mix(v) && RULES.easy(v))) bad.push(['password', 'كلمة المرور لا تحقق الشروط أدناه']); else if (!RULES.same(v)) bad.push(['password2', 'كلمتا المرور غير متطابقتين']); }
+    if (need('code')) { const v = $('code').value.trim(); if (recovery ? v.length < 6 : !/^\d{6}$/.test(v)) bad.push(['code', recovery ? 'اكتب رمز الاسترداد كاملًا' : 'اكتب الرمز المكوّن من 6 أرقام']); }
+    bad.forEach(([id, m]) => fieldErr(id, m));
+    if (bad.length) $(bad[0][0]).focus();
+    return !bad.length;
+  };
+  // two-step: send by itself when six digits are typed
+  $('code').addEventListener('input', () => { if (mode === 'code' && !recovery && /^\d{6}$/.test($('code').value.trim())) $('form').requestSubmit(); });
+  paint();
+  if (qs.get('error')) { $('err').textContent = qs.get('error'); $('err').hidden = false; history.replaceState(null, '', location.pathname + location.hash); }
+  if (qs.get('expired')) { $('info').textContent = 'انتهت جلستك لعدم النشاط. سجّل الدخول من جديد للمتابعة من حيث توقفت.'; $('info').hidden = false; history.replaceState(null, '', location.pathname + location.hash); }
+  if (qs.get('out')) { $('info').textContent = 'سُجّل خروجك بنجاح.'; $('info').hidden = false; history.replaceState(null, '', location.pathname + location.hash); }
+  $('form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const btn = $('submit');
+    $('err').hidden = true;
+    if (!validate()) return;
+    const label = btn.textContent;
+    btn.disabled = true; btn.classList.add('busy');
+    btn.textContent = mode === 'register' ? 'جارٍ إنشاء الحساب…' : mode === 'forgot' ? 'جارٍ الإرسال…' : mode === 'reset' ? 'جارٍ الحفظ…' : mode === 'code' ? 'جارٍ التحقق…' : 'جارٍ الدخول…';
+    const done = () => { btn.disabled = false; btn.classList.remove('busy'); btn.textContent = label; };
+    try {
+      let url = '/api/auth/' + mode, body;
+      if (mode === 'code') { url = '/api/auth/2fa'; body = { ticket, code: $('code').value }; }
+      else if (mode === 'forgot') body = { email: $('email').value };
+      else if (mode === 'reset') {
+        body = { token, password: $('password').value };
+      } else {
+        body = { email: $('email').value, password: $('password').value };
+        if (mode === 'register') body.name = $('name').value;
+      }
+      const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'تعذّر إكمال الطلب');
+      if (data.need2fa) { ticket = data.ticket; done(); setMode('code'); return; }
+      if (mode === 'forgot') {
+        $('info').textContent = 'إذا كان البريد مسجّلًا في المنصة فستصلك رسالة خلال دقائق فيها رابط صالح لساعة واحدة.';
+        $('info').hidden = false; done(); return;
+      }
+      try { sessionStorage.setItem('hcm-entered', '1'); } catch (_) {}
+      location.href = '/' + (location.hash.length > 1 ? location.hash : ''); // back to the page you were on
+    } catch (err) {
+      $('err').textContent = err.message; $('err').hidden = false; done();
+      if (mode === 'code') { $('code').value = ''; $('code').focus(); }
+    }
+  });
+})();
+</script>
+<script>
+// English sign-in page when the platform language is English (chosen inside the app).
+(() => {
+  let en = false; try { en = localStorage.getItem('hcm-language') === 'en'; } catch (e) {}
+  if (!en) return;
+  const L = {"إظهار كلمة المرور": "Show password", "إخفاء كلمة المرور": "Hide password", "⇪ زر الأحرف الكبيرة (Caps Lock) مفعّل": "⇪ Caps Lock is on", "8 أحرف على الأقل": "At least 8 characters", "حروف وأرقام معًا": "Letters and numbers", "ليست سهلة التخمين": "Not easy to guess", "مطابقة لحقل التأكيد": "Matches the confirmation", "استخدم رمز استرداد بدلًا من ذلك": "Use a recovery code instead", "استخدم رمز تطبيق المصادقة": "Use the authenticator app code", "رمز الاسترداد": "Recovery code", "اكتب أحد رموز الاسترداد التي حفظتها عند تفعيل التحقق بخطوتين.": "Enter one of the recovery codes you saved when you turned on two-step verification.", "اكتب الرمز المكوّن من 6 أرقام من تطبيق المصادقة في جوالك.": "Enter the 6-digit code from the authenticator app on your phone.", "اكتب اسمك الكامل": "Enter your full name", "اكتب بريدك الإلكتروني": "Enter your email", "صيغة البريد غير صحيحة، مثال: name@company.com": "That email does not look right, e.g. name@company.com", "اكتب كلمة المرور": "Enter your password", "كلمة المرور لا تحقق الشروط أدناه": "The password does not meet the rules below", "اكتب رمز الاسترداد كاملًا": "Enter the full recovery code", "اكتب الرمز المكوّن من 6 أرقام": "Enter the 6-digit code", "جارٍ إنشاء الحساب…": "Creating account…", "جارٍ الإرسال…": "Sending…", "جارٍ الحفظ…": "Saving…", "جارٍ التحقق…": "Verifying…", "جارٍ الدخول…": "Signing in…", "انتهت جلستك لعدم النشاط. سجّل الدخول من جديد للمتابعة من حيث توقفت.": "Your session ended after a period of inactivity. Sign in again to continue where you left off.", "سُجّل خروجك بنجاح.": "You have signed out.", "تسجيل الدخول · منصة امتثال رأس المال البشري": "Sign in · Human Capital Compliance Platform", "منصة امتثال رأس المال البشري": "Human Capital Compliance Platform", "متابعة الامتثال الحكومي لشركات مجموعة السلام القابضة في مكان واحد.": "Government compliance for Al Salam Holding Group companies, in one place.", "إدخال شهري موحّد لأرقام قوى ومدد والتأمينات ومقيم": "One monthly entry for Qiwa, Mudad, GOSI and Muqeem figures", "مراجعة واعتماد على مرحلتين مع سجل تدقيق كامل": "Two-stage review and approval with a full audit log", "لوحات ومؤشرات معتمدة للمجموعة وكل شركة": "Approved dashboards and indicators for the group and each company", "© مجموعة السلام القابضة": "© Al Salam Holding Group", "مجموعة السلام القابضة": "Al Salam Holding Group", "تسجيل الدخول": "Sign in", "استخدم حساب العمل للوصول إلى ملفات الامتثال المصرّح لك بها.": "Use your work account to reach the compliance files you have access to.", "لا توجد حسابات بعد. الحساب الأول الذي يُنشأ هنا يصبح": "No accounts yet. The first account created here becomes the", "مدير رأس المال البشري": "Head of Human Capital", "(مالك المنصة).": "(platform owner).", "الدخول بحساب Google": "Sign in with Google", "أو بالبريد وكلمة المرور": "or with email and password", "الاسم الكامل": "Full name", "البريد الإلكتروني": "Email", "كلمة المرور": "Password", "تأكيد كلمة المرور": "Confirm password", "رمز التحقق": "Verification code", "دخول": "Sign in", "نسيت كلمة المرور؟": "Forgot your password?", "ليس لديك حساب؟": "No account?", "إنشاء حساب": "Create account", "التحقق بخطوتين": "Two-step verification", "نسيت كلمة المرور": "Forgot password", "تعيين كلمة مرور جديدة": "Set a new password", "بعد إنشاء الحساب يعيّن لك مسؤول المنصة دورك ونطاق الشركات.": "After you create the account, a platform admin assigns your role and companies.", "اكتب بريد العمل وسنرسل لك رابطًا لتعيين كلمة مرور جديدة.": "Enter your work email and we will send you a link to set a new password.", "إعادة التعيين بالبريد غير مفعّلة في هذه المنصة. تواصل مع مدير رأس المال البشري أو مسؤول المنصة لتعيين كلمة مرور جديدة لك.": "Email reset is not enabled on this platform. Contact the Head of Human Capital or a platform admin to set a new password for you.", "اختر كلمة مرور جديدة لا تقل عن 8 أحرف، فيها حروف وأرقام.": "Choose a new password of at least 8 characters, with letters and digits.", "اكتب الرمز المكوّن من 6 أرقام من تطبيق المصادقة في جوالك، أو أحد رموز الاسترداد.": "Enter the 6-digit code from the authenticator app on your phone, or one of your recovery codes.", "إنشاء الحساب": "Create account", "إرسال الرابط": "Send link", "حفظ والدخول": "Save and sign in", "تحقق ودخول": "Verify and sign in", "العودة لتسجيل الدخول": "Back to sign in", "لديك حساب؟": "Have an account?", "لإنشاء حساب تواصل مع مسؤول المنصة.": "To get an account, contact a platform admin.", "كلمتا المرور غير متطابقتين": "The passwords do not match", "تعذّر إكمال الطلب": "Could not complete the request", "إذا كان البريد مسجّلًا في المنصة فستصلك رسالة خلال دقائق فيها رابط صالح لساعة واحدة.": "If the email is registered, you will receive a message within minutes with a link valid for one hour.", "إدارة المستخدمين متاحة لمدير رأس المال البشري ومسؤولي المنصة فقط": "User management is available to the Head of Human Capital and platform admins only", "إعادة التعيين بالبريد غير مفعّلة. تواصل مع مسؤول المنصة.": "Email reset is not enabled. Contact a platform admin.", "اشتراك غير صالح": "Invalid subscription", "الاسم مطلوب (2–80 حرفًا)": "Name is required (2–80 characters)", "البريد أو كلمة المرور غير صحيحة": "Incorrect email or password", "البريد الإلكتروني غير صالح": "Invalid email address", "البريد غير مفعّل": "Email is not set up", "التحقق بخطوتين إلزامي للمسؤولين ولا يمكن إيقافه": "Two-step verification is required for admins and cannot be turned off", "التسجيل مغلق. اطلب من مسؤول المنصة إنشاء حسابك.": "Sign-up is closed. Ask a platform admin to create your account.", "الحساب غير متاح": "Account not available", "الرابط غير صالح أو منتهي. اطلب رابطًا جديدًا.": "The link is invalid or expired. Request a new one.", "الرمز غير صحيح": "Incorrect code", "الرمز غير صحيح، تأكد من وقت الجوال وحاول مرة أخرى": "Incorrect code; check your phone's clock and try again", "المستخدم غير موجود": "User not found", "المسمى الوظيفي طويل جدًا": "Job title is too long", "انتهت مهلة التحقق، سجّل الدخول من جديد": "Verification timed out; sign in again", "تطبيق سياسة الاحتفاظ للمالك فقط": "Only the owner can apply the retention policy", "تعذّر الإرسال، راجع إعدادات SMTP": "Could not send; check the SMTP settings", "فترة غير صالحة": "Invalid period", "كلمة المرور الحالية غير صحيحة": "Current password is incorrect", "كلمة المرور غير صحيحة": "Incorrect password", "لا يعدّل حساب المالك إلا المالك نفسه": "Only the owner can edit the owner account", "لا يمكن تعطيل حساب المالك": "The owner account cannot be disabled", "لا يمكنك تعطيل حسابك": "You cannot disable your own account", "محاولات كثيرة، حاول بعد 15 دقيقة": "Too many attempts; try again in 15 minutes", "يوجد حساب آخر بهذا البريد": "Another account uses this email", "يوجد حساب بهذا البريد": "An account with this email already exists", "كلمة المرور سهلة التخمين، اختر غيرها": "This password is easy to guess; choose another", "كلمة المرور طويلة جدًا": "Password is too long", "كلمة المرور يجب ألا تقل عن 8 أحرف": "Password must be at least 8 characters", "كلمة المرور يجب أن تحتوي على حروف وأرقام": "Password must contain letters and digits", "أُلغي الدخول بحساب Google": "Google sign-in was cancelled", "الحساب معطّل": "The account is disabled", "الدخول بحساب Google غير مفعّل": "Google sign-in is not enabled", "انتهت صلاحية طلب الدخول، حاول مرة أخرى": "The sign-in request expired; try again", "بريد حساب Google غير موثّق": "The Google account email is not verified", "تعذّر التحقق من حساب Google": "Could not verify the Google account", "تعذّر الدخول بحساب Google": "Could not sign in with Google", "رمز الدخول من Google غير صالح": "Invalid sign-in token from Google", "لا يوجد حساب بهذا البريد في المنصة. اطلب من مسؤول المنصة إضافتك.": "There is no account with this email on the platform. Ask a platform admin to add you.", "يُسمح فقط ببريد العمل: ": "Only work email is allowed: ", "يُسمح فقط بحسابات: ": "Only these accounts are allowed: "};
+  const PREFIX = ['يُسمح فقط ببريد العمل: ', 'يُسمح فقط بحسابات: '];
+  const tr = v => { const k = v.trim(); if (!/[\u0600-\u06FF]/.test(k)) return v; if (L[k]) return v.replace(k, () => L[k]);
+    const p = PREFIX.find(x => k.startsWith(x)); return p ? L[p] + k.slice(p.length).replace(/،/g, ',') : v; };
+  const walk = root => { const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT); let n = root;
+    do { if (n.nodeType === 3) { const v = tr(n.nodeValue); if (v !== n.nodeValue) n.nodeValue = v; }
+      else if (n.nodeType === 1) for (const a of ['alt', 'placeholder', 'title', 'aria-label']) if (n.hasAttribute(a)) { const v = tr(n.getAttribute(a)); if (v !== n.getAttribute(a)) n.setAttribute(a, v); }
+    } while ((n = w.nextNode())); };
+  document.documentElement.lang = 'en'; document.documentElement.dir = 'ltr';
+  const start = () => { document.title = tr(document.title); walk(document.body);
+    new MutationObserver(list => list.forEach(m => m.type === 'characterData' ? walk(m.target) : m.addedNodes.forEach(walk))).observe(document.body, { subtree: true, childList: true, characterData: true }); };
+  if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
+})();
+</script>
+</body>
+</html>
