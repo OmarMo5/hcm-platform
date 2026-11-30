@@ -86,7 +86,8 @@ All permissions are enforced **on the server** in `src/rules.js`, not only in th
 Additional server rules:
 - File comments can only be added, and each one carries its author's name.
 - Corrective actions are written by the company team. Only their creator or the owner can delete them.
-- The audit log is append-only. The actor is taken from the session, not from the browser.
+- The audit log is append-only. The actor and the time are set by the server, not by the browser.
+- A file's history keeps its earlier entries. New entries can only be added in the writer's own name and with the current time.
 - Approval writes are atomic. If someone else changed the file at the same moment, the write is rejected (HTTP 409) instead of overwriting their change.
 
 ## Approval workflow
@@ -143,7 +144,7 @@ DATA_DIR=./demo-data npm start
 
 ## Configuration
 
-Settings are environment variables. `npm start` loads them from `.env` automatically. Hosts that do not read `.env` (such as cPanel) need them set in the host's own settings.
+Settings are environment variables. The platform reads them from `.env` in the project folder on every start, including when a host runs `node server.js` directly (cPanel, pm2, systemd). A variable already set by the host always takes precedence over `.env`.
 
 **Core**
 
@@ -244,7 +245,7 @@ This works only if the host offers **Node.js 22.13 or newer**.
    - Application root: `hcm-platform`
    - Startup file: `server.js`
    - Mode: Production
-4. Add these environment variables in the app settings (cPanel does not read `.env`):
+4. Add these environment variables in the app settings (recommended over uploading a `.env` file):
    - `DATA_DIR`
    - `ALLOWED_EMAIL_DOMAINS`
    - `TRUST_PROXY=true`
@@ -309,7 +310,7 @@ data/
 
 **Web protections**
 - A strict Content Security Policy that allows only the platform's own scripts.
-- A CSRF check on the `Origin` header, and sign-out links from other sites are ignored.
+- CSRF protection: changes are refused when the `Origin` header is foreign or the browser marks the request as cross-site, and sign-out links from other sites are ignored.
 - Reset links are built from `APP_URL` or the server's own address, never from the request's `Host` header.
 - Attachments are limited to PDF, images and CSV and are served with their real type, so they can never run as a page. An attachment can be read only by people who can see a record that uses it.
 - Exported CSV cells that start with `= + - @` are written as text, so spreadsheet formulas never run.
@@ -373,6 +374,7 @@ The suite starts the real server on a temporary database and an unused port, so 
 ```
 server.js              HTTP/HTTPS server, security headers, static files, schedulers
 src/
+  env.js               Node version check and .env loading (loaded first)
   db.js                SQLite connection, schema and migrations
   auth.js              accounts, password hashing (scrypt), sessions, cookies
   security.js          TOTP 2FA, encrypted secrets, recovery codes, sign-in log
@@ -419,7 +421,7 @@ All endpoints are under `/api` and use JSON. Everything except `/api/auth/*` req
 
 | Symptom | Likely cause and fix |
 |---|---|
-| The app does not start and mentions `node:sqlite` | Node.js is older than 22.13. Upgrade Node. |
+| The app stops with "Node.js … is too old" | Node.js is older than 22.13. Upgrade Node. |
 | "Port already in use" | Another copy, or the Windows service, is already running. Stop it first. |
 | You sign in and are sent back to the sign-in page | `COOKIE_SECURE=true` without HTTPS, or a proxy without `TRUST_PROXY=true`. |
 | Registration says only work email is allowed | That is `ALLOWED_EMAIL_DOMAINS` working. Use a company email, or have an admin create the account. |

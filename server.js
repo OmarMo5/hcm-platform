@@ -1,4 +1,5 @@
 'use strict';
+require('./src/env'); // Node version check + .env for hosts that start `node server.js` directly
 // Running without a console window (as a Windows service), messages also go to data/logs/server.log.
 if (!process.stdout.isTTY && process.env.LOG_TO_FILE !== 'false') {
   const fs0 = require('fs'), path0 = require('path');
@@ -55,6 +56,8 @@ app.use((req, res, next) => {
 // CSRF guard: state-changing requests must come from our own origin.
 app.use((req, res, next) => {
   if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
+  // browsers label requests sent by other websites; refuse them even when no Origin header is sent
+  if (req.headers['sec-fetch-site'] === 'cross-site') return res.status(403).json({ error: 'bad origin' });
   const origin = req.headers.origin;
   if (origin) {
     let host = null;
@@ -166,6 +169,9 @@ if (HTTPS) {
 } else {
   app.listen(PORT, '0.0.0.0', () => banner('http', PORT)).on('error', portBusy(PORT, true));
 }
+// Stop cleanly (service stop, host restart, Ctrl+C): finish the database file instead of leaving it mid-write.
+for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => { try { db.close(); } catch (_) {} process.exit(0); });
+
 notify.startScheduler();
 backup.startScheduler();
 require('./src/exports').startScheduler();

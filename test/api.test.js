@@ -484,6 +484,33 @@ test('security: the approval workflow is enforced by the server', async () => {
   assert.equal(await up(S.hr, { status: 'submitted', submittedBy: S.hr.user.id, values: { ...values, total_employees: 101 } }, id2), 200);
 });
 
+test('security: a file\'s history keeps its entries and new ones are in the writer\'s own name', async () => {
+  const id = 'subs/2026-09_alpha', now = () => new Date().toISOString();
+  const set = data => S.hr.commit([{ op: 'set', path: id, data: { company: 'alpha', period: '2026-09', status: 'draft', values, ...data } }]).then(r => r.status);
+  const mine = { at: now(), by: S.hr.user.id, action: 'حفظ مسودة' };
+  assert.equal(await set({ history: [mine] }), 200);
+  assert.equal(await set({ history: [mine, { at: now(), by: S.owner.user.id, action: 'اعتماد نهائي' }] }), 403, 'no entries in someone else\'s name');
+  assert.equal(await set({ history: [] }), 403, 'earlier entries cannot be removed');
+  assert.equal(await set({ history: [{ ...mine, action: 'شيء آخر' }] }), 403, 'or rewritten');
+  assert.equal(await set({ history: [mine, { at: '2020-01-01T00:00:00Z', by: S.hr.user.id, action: 'قديم' }] }), 403, 'new entries are stamped now');
+  assert.equal(await set({ history: [mine, { at: now(), by: S.hr.user.id, action: 'حفظ مسودة' }] }), 200);
+});
+
+test('security: the audit log records who and when from the server', async () => {
+  const r = await S.hr.commit([{ op: 'set', path: 'audit/t1_' + crypto.randomUUID(), data: { company: 'alpha', at: '2020-01-01T00:00:00Z', by: S.owner.user.id, action: 'x' } }]);
+  assert.equal(r.status, 200);
+  const rows = (await S.owner.query('audit')).data.docs.map(d => d.data ?? d).filter(d => d.action === 'x');
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].by, S.hr.user.id);
+  assert.ok(Date.now() - Date.parse(rows[0].at) < 60000, 'time is the server\'s');
+});
+
+test('security: requests that the browser marks as sent from another website are refused', async () => {
+  const c = client();
+  assert.equal((await c.post('/api/auth/login', { email: 'mgr@test.sa', password: 'Strong2026x' }, { 'Sec-Fetch-Site': 'cross-site' })).status, 403);
+  assert.equal((await c.post('/api/auth/login', { email: 'mgr@test.sa', password: 'Strong2026x' }, { 'Sec-Fetch-Site': 'same-origin' })).status, 200);
+});
+
 test('security: an action keeps the person who created it', async () => {
   const act = { company: 'alpha', title: 'خطة', owner: S.mgr.user.id, due: '2026-09-01', status: 'open' };
   assert.equal((await S.hr.commit([{ op: 'set', path: 'actions/sec1', data: act }])).status, 200);

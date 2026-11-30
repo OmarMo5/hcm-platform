@@ -139,6 +139,17 @@ function checkWrite(ctx, collection, id, op, next, prev) {
         const pc = prev?.comments || [], nc = next.comments;
         if (!Array.isArray(nc) || nc.length < pc.length || !same(nc.slice(0, pc.length), pc) || nc.slice(pc.length).some(c => !c || c.by !== uid)) return deny('comments are append-only');
       }
+      if (changed('history')) { // the history keeps its earlier entries; new ones are in your own name, stamped now
+        const ph = prev?.history || [], nh = next.history;
+        if (!Array.isArray(nh) || nh.length > 60) return deny('bad history');
+        let keep = Math.min(nh.length, ph.length);
+        while (keep > 0 && !same(nh.slice(0, keep), ph.slice(ph.length - keep))) keep--;
+        const added = nh.slice(keep), now = Date.now();
+        // the app keeps the latest 40 entries, so only the oldest ones may fall off, and only past that size
+        if (keep < Math.min(ph.length, 40)) return deny('earlier history entries cannot be removed');
+        if (added.length > 2 || added.some(h => !h || h.by !== uid || typeof h.action !== 'string' || h.action.length > 200 || !(Math.abs(Date.parse(h.at) - now) < 10 * 60000)))
+          return deny('history entries are added in your own name only');
+      }
       if (ns === ps) {
         if (role === 'manager' || ['submitted', 'endorsed', 'approved'].includes(ps))
           for (const k of new Set([...Object.keys(prev || {}), ...Object.keys(next)])) if (k !== 'comments' && changed(k)) return deny('only notes can be added now');
@@ -167,7 +178,7 @@ function checkWrite(ctx, collection, id, op, next, prev) {
     case 'audit': {
       if (op !== 'set' || prev) return deny('audit log is append-only');
       if (next?.company ? !ctx.canView(next.company) : !(ctx.isOwner || ctx.isGroupViewer || ctx.hasAnyRole)) return deny('no access');
-      return { ok: true, data: { ...next, by: ctx.user.id } };
+      return { ok: true, data: { ...next, by: ctx.user.id, at: new Date().toISOString() } };
     }
     case 'actions': {
       const company = next?.company ?? prev?.company;

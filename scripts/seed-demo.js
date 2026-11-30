@@ -11,6 +11,7 @@
  * not on the live platform data.
  */
 const crypto = require('crypto');
+require('../src/env');
 const { db } = require('../src/db');
 const auth = require('../src/auth');
 

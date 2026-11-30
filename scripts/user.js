@@ -8,6 +8,7 @@
  *   npm run user -- owner   --email a@b.com          (make platform owner)
  *   npm run user -- disable --email a@b.com | enable --email a@b.com
  */
+require('../src/env');
 const { db } = require('../src/db');
 const auth = require('../src/auth');
 
