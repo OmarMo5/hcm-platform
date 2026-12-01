@@ -652,6 +652,30 @@ test('backups: the cron script makes a checked backup while the server runs', as
   assert.equal((await S.owner.get('/api/admin/system')).data.backups.length, before + 1);
 });
 
+test('backups: full download is a ZIP with the database, and is remembered', async () => {
+  const sys = (await S.owner.get('/api/admin/system')).data;
+  assert.equal(sys.lastDownload, null);
+  const name = sys.backups[0].name;
+  assert.equal((await S.hr.get('/api/admin/backups/' + name + '?full=1')).status, 403);
+  const r = await S.owner.get('/api/admin/backups/' + name + '?full=1');
+  assert.equal(r.status, 200);
+  assert.match(r.headers.get('content-disposition'), /hcm-backup-.*\.zip/);
+  const z = r.data, db = fs.readFileSync(path.join(sys.backupDir, name));
+  assert.equal(z.readUInt32LE(0), 0x04034b50);
+  assert.equal(z.toString('utf8', 30, 30 + z.readUInt16LE(26)), 'platform.db');
+  assert.ok(z.subarray(30 + 11, 30 + 11 + db.length).equals(db), 'the database is inside unchanged');
+  assert.equal(z.readUInt32LE(14), require('node:zlib').crc32(db) >>> 0);
+  assert.equal(z.readUInt32LE(z.length - 22), 0x06054b50);
+  const after = (await S.owner.get('/api/admin/system')).data;
+  assert.ok(after.lastDownload && after.lastDownload.by === S.owner.user.id);
+});
+
+test('unknown API addresses answer 404 JSON, not the sign-in page', async () => {
+  const r = await S.owner.get('/api/no-such-thing');
+  assert.equal(r.status, 404);
+  assert.deepEqual(r.data, { error: 'not found' });
+});
+
 test('2FA key: pasting totp.key into TOTP_KEY keeps every code working', async () => {
   // work on a restored copy, as after moving servers: backup file + key, no totp.key in the folder
   const sys = (await S.owner.get('/api/admin/system')).data;

@@ -297,13 +297,16 @@ data/
 - Every new backup is opened and checked (`quick_check`). A damaged copy is deleted and the failure is logged.
 - `node scripts/backup.js` makes a backup from the command line (safe while the platform runs). `--if-needed` skips it when today's backup exists; `--list` shows the backups. Use it in cron on hosts that stop idle apps.
 - Backups live on the same server by default. Download one regularly (or point `BACKUP_DIR` to another disk) so a server failure does not take the data and the backups together.
+- **Full copy:** in Admin → System, «نسخة كاملة» downloads a ZIP with `platform.db` and `uploads/` (uploaded logos). Attachments are stored inside the database, so this one file holds everything except `totp.key`.
+- The platform remembers the last download. Admin → System warns when none was downloaded in the last 7 days, and admins get a weekly reminder.
 - Keep a separate, secure copy of `totp.key` (or set `TOTP_KEY`). Without it, users' authenticator codes stop working after a restore. Admins can still reset 2FA for each user.
 - To move the key into the settings: copy the 64 characters in `totp.key` into `TOTP_KEY` and restart. Existing 2FA keeps working, and the key no longer depends on the data folder. Admin → System shows where the key is kept.
 
 **Restore**
-1. Stop the platform.
-2. Copy the backup file over `data/platform.db`, keeping the same name. Stale `-wal` / `-shm` files are moved aside automatically.
-3. Start the platform.
+1. Stop the platform (on cPanel: stop the app in Application Manager).
+2. Copy the backup file over `data/platform.db`, keeping the same name (from a full ZIP: extract it, copy `platform.db`, and copy `uploads/` into the data folder). Stale `-wal` / `-shm` files are moved aside automatically.
+3. Make sure the 2FA key is in place (`totp.key` in the data folder, or `TOTP_KEY`).
+4. Start the platform.
 
 **Reset everything:** stop the platform and delete (or move) `DATA_DIR`, and `BACKUP_DIR` if you set one. On the next start the platform is empty, and the first account becomes the owner. Built-in companies and their logos are part of the code and are not deleted.
 

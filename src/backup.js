@@ -59,4 +59,25 @@ function startScheduler() {
   setInterval(daily, 3600000).unref();
 }
 const fileOf = name => NAME.test(name) ? path.join(DIR, name) : null;
-module.exports = { DIR, KEEP, list, run, verify, hasToday, startScheduler, fileOf };
+
+/* ---------- copies outside the server ----------
+   Backups sit on the same server as the data. Downloading one keeps a copy elsewhere; the platform
+   remembers when that last happened so Admin → System (and a weekly reminder) can flag it. */
+const OFFSITE_DAYS = 7;
+function markDownloaded(userId) {
+  require('./db').db.prepare('INSERT INTO kv (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value')
+    .run('backup.lastDownload', JSON.stringify({ at: new Date().toISOString(), by: userId || null }));
+}
+function lastDownload() {
+  const r = require('./db').db.prepare("SELECT value FROM kv WHERE key = 'backup.lastDownload'").get();
+  try { return r ? JSON.parse(r.value) : null; } catch (_) { return null; }
+}
+const offsiteDue = () => { const l = lastDownload(); return !l || Date.now() - new Date(l.at) > OFFSITE_DAYS * 86400000; };
+// Files of a full download: the database (named platform.db, ready to restore) plus uploaded logos.
+function fullFiles(name) {
+  const file = fileOf(name);
+  if (!file || !fs.existsSync(file)) return null;
+  const up = fs.existsSync(UPLOAD_DIR) ? fs.readdirSync(UPLOAD_DIR).filter(f => /^[a-f0-9]{32}$/.test(f)) : [];
+  return [{ name: 'platform.db', file }, ...up.map(f => ({ name: 'uploads/' + f, file: path.join(UPLOAD_DIR, f) }))];
+}
+module.exports = { DIR, KEEP, OFFSITE_DAYS, list, run, verify, hasToday, startScheduler, fileOf, fullFiles, markDownloaded, lastDownload, offsiteDue };

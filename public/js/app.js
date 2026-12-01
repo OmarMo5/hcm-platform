@@ -3787,6 +3787,7 @@ function withHealth(cards, d, xt, c0, https) {
     ['sys-mail', 'mail', 'البريد', d.mail ? (d.mailMode === 'log' ? 'وضع التجربة' : 'مفعّل') : 'غير مفعّل', d.mail && d.mailMode !== 'log' ? 'ok' : 'warn'],
     ['sys-https', 'lock', 'الاتصال الآمن', https ? 'مفعّل' : 'غير مفعّل', https ? 'ok' : 'warn'],
     ['sys-bak', 'cloud', 'النسخ الاحتياطي', last ? 'آخر نسخة ' + agoFmt(last.at) : 'لا توجد نسخ', fresh ? 'ok' : 'bad'],
+    ['sys-bak', 'download', 'نسخة خارج الخادم', d.lastDownload ? 'آخر تنزيل ' + agoFmt(d.lastDownload.at) : 'لم تُنزَّل بعد', d.lastDownload && Date.now() - new Date(d.lastDownload.at) < (d.offsiteDays || 7) * 86400000 ? 'ok' : 'warn'],
     ['sys-err', 'flag', 'سجل الأخطاء', xt.errors.length ? arCount(xt.errors.length, 'خطأ واحد مسجّل', 'خطآن مسجّلان', 'أخطاء مسجّلة', 'خطأً مسجّلًا') : 'لا توجد أخطاء', xt.errors.length ? 'bad' : 'ok']];
   const need = tiles.filter(x => x[4] !== 'ok').length;
   return [h('section', {class:'sys-health', 'aria-label':'حالة النظام'},
@@ -3794,6 +3795,8 @@ function withHealth(cards, d, xt, c0, https) {
     h('div', {class:'sys-tiles'}, tiles.map(([id, ic, t2, v, cls]) => h('button', {type:'button', class:'sys-tile ' + cls, onclick:() => document.getElementById(id)?.scrollIntoView({behavior:'smooth', block:'start'})},
       h('span', {class:'st-ic'}, icon(ic, 18)), h('span', {class:'st-t'}, h('small', {}, t2), h('b', {}, v)))))), ...cards];
 }
+// after a backup download, reload the system data so «last download» updates
+const refreshSoon = () => setTimeout(() => { SYS.data = null; loadSystem(); }, 1500);
 function systemSection() {
   if (!window.hcmAccount) return [h('section', {class:'card'}, h('p', {class:'muted'}, 'إعدادات النظام غير متاحة.'))];
   if (!SYS.data) { if (!SYS.loading) loadSystem(); return [h('section', {class:'card'}, SYS.error ? h('p', {class:'muted'}, SYS.error) : skeleton(5))]; }
@@ -3865,13 +3868,17 @@ function systemSection() {
       h('div', {class:'u-head'}, h('div', {}, h('h2', {}, 'النسخ الاحتياطي'), h('p', {class:'sub'}, 'نسخة تلقائية يوميًا من قاعدة البيانات والملفات، ويُحتفظ بآخر ' + d.backupKeep + ' نسخة')),
         h('button', {type:'button', class:'primary', disabled:SYS.busy, onclick:async () => { SYS.busy = true; render(); try { await window.hcmAccount.backupNow(); toast('أُنشئت نسخة احتياطية'); logEvent('نسخة احتياطية يدوية'); } catch (e) { toast(e.message); } SYS.busy = false; SYS.data = null; loadSystem(); }}, SYS.busy ? 'جارٍ النسخ…' : 'إنشاء نسخة الآن')),
       h('p', {class:'small muted', style:'margin:0 0 12px'}, 'مكان الحفظ: ', code(d.backupDir), ' · للحماية من تلف الجهاز اجعل المكان قرصًا آخر أو مجلدًا متزامنًا (OneDrive) عبر الإعداد ', code('BACKUP_DIR')),
+      h('p', {class:'small', style:'margin:0 0 12px;padding:10px 12px;border-radius:8px;background:var(--' + (d.lastDownload && Date.now() - new Date(d.lastDownload.at) < (d.offsiteDays || 7) * 86400000 ? 'info' : 'warn') + '-bg);color:var(--' + (d.lastDownload && Date.now() - new Date(d.lastDownload.at) < (d.offsiteDays || 7) * 86400000 ? 'info' : 'warn') + ')'},
+        'النسخ التلقائية محفوظة على نفس الخادم، فإذا تعطّل الخادم تضيع معه. نزّل «نسخة كاملة» مرة كل أسبوع على الأقل واحفظها في مكان آخر (جهازك أو OneDrive). ',
+        h('b', {}, d.lastDownload ? 'آخر تنزيل: ' + agoFmt(d.lastDownload.at) : 'لم تُنزَّل أي نسخة بعد.')),
       d.totpKey === 'file' ? h('p', {class:'small', style:'margin:0 0 12px;padding:10px 12px;border-radius:8px;background:var(--warn-bg);color:var(--warn)'},
         'مهم: مفتاح التحقق بخطوتين محفوظ في الملف ', code('totp.key'), ' داخل مجلد البيانات، ولا يدخل في النسخ الاحتياطية عن قصد. احتفظ بنسخة منه في مكان آمن خارج الخادم، أو ضع محتواه في الإعداد ', code('TOTP_KEY'),
         '. بدونه تتوقف رموز التحقق بخطوتين عند كل المستخدمين بعد الاسترجاع.')
       : h('p', {class:'small muted', style:'margin:0 0 12px'}, 'مفتاح التحقق بخطوتين مضبوط في الإعداد ', code('TOTP_KEY'), ' · احتفظ بنسخة منه في مكان آمن خارج الخادم.'),
       d.backups.length ? h('div', {class:'tbl'}, h('table', {}, h('thead', {}, h('tr', {}, ['النسخة', 'التاريخ', 'الحجم', ''].map(t2 => h('th', {}, t2)))),
         h('tbody', {}, d.backups.map((b, i) => h('tr', {}, h('td', {dir:'ltr', style:'text-align:start'}, b.name, i === 0 ? h('span', {class:'pill p-ok', style:'margin-inline-start:8px'}, 'الأحدث') : null), h('td', {class:'mute'}, dtFmt.format(new Date(b.at))), h('td', {class:'mute'}, fmtSize(b.size)),
-          h('td', {}, h('a', {href:'/api/admin/backups/' + encodeURIComponent(b.name), download:b.name, class:'link'}, 'تنزيل')))))))
+          h('td', {}, h('a', {href:'/api/admin/backups/' + encodeURIComponent(b.name) + '?full=1', class:'link', title:'قاعدة البيانات مع الشعارات المرفوعة في ملف ZIP واحد', onclick:refreshSoon}, 'نسخة كاملة'),
+            ' · ', h('a', {href:'/api/admin/backups/' + encodeURIComponent(b.name), download:b.name, class:'link', onclick:refreshSoon}, 'قاعدة البيانات فقط')))))))
         : h('p', {class:'muted'}, 'لا توجد نسخ بعد. تُنشأ أول نسخة تلقائيًا بعد تشغيل الخادم بدقائق.')),
     h('section', {class:'card'},
       h('div', {class:'u-head'}, h('div', {}, h('h2', {}, 'البريد الإلكتروني'), h('p', {class:'sub'}, 'لإرسال الإشعارات ورسائل استعادة كلمة المرور')), status(d.mail, d.mailMode === 'log' ? 'وضع التجربة (يُطبع في نافذة الخادم)' : 'مفعّل', 'غير مفعّل')),

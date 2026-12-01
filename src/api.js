@@ -18,6 +18,7 @@ const errlog = require('./errlog');
 const sec = require('./security');
 const QR = require('qrcode');
 const exportsMod = require('./exports');
+const zip = require('./zip');
 const broadcast = events.broadcast;
 
 /* ---------- helpers ---------- */
@@ -464,15 +465,23 @@ router.post('/admin/users/:id/reset-2fa', requireAdmin, (req, res) => {
 router.delete('/admin/errors', requireAdmin, (_req, res) => { errlog.clear(); res.json({ ok: true }); });
 router.get('/admin/system', requireAdmin, (req, res) => {
   res.json({ mail: mailer.enabled(), mailMode: process.env.SMTP_HOST === 'log' ? 'log' : mailer.enabled() ? 'smtp' : 'off', appUrl: mailer.appUrl(),
-    https: req.secure, backupDir: backup.DIR, backupKeep: backup.KEEP, backups: backup.list(), totpKey: sec.KEY_SOURCE });
+    https: req.secure, backupDir: backup.DIR, backupKeep: backup.KEEP, backups: backup.list(), totpKey: sec.KEY_SOURCE, lastDownload: backup.lastDownload(), offsiteDays: backup.OFFSITE_DAYS });
 });
 router.post('/admin/backups', requireAdmin, (_req, res) => {
   try { res.json(backup.run()); } catch (e) { res.status(500).json({ error: 'تعذّر إنشاء النسخة: ' + e.message }); }
 });
-router.get('/admin/backups/:name', requireAdmin, (req, res) => {
+router.get('/admin/backups/:name', requireAdmin, async (req, res) => {
   const file = backup.fileOf(req.params.name);
   if (!file || !fs.existsSync(file)) return res.status(404).json({ error: 'غير موجودة' });
-  res.download(file);
+  backup.markDownloaded(req.user.id);
+  if (req.query.full !== '1') return res.download(file);
+  // full copy: database + uploaded logos in one ZIP, streamed from disk
+  const zipName = req.params.name.replace(/^platform-/, 'hcm-backup-').replace(/\.db$/, '.zip');
+  res.setHeader('Content-Type', 'application/zip');
+  res.setHeader('Content-Disposition', 'attachment; filename="' + zipName + '"');
+  res.setHeader('Cache-Control', 'no-store');
+  try { await zip.streamFiles(res, backup.fullFiles(req.params.name)); res.end(); }
+  catch (e) { errlog.log('server', 'backup download: ' + e.message, e.stack, req.user.id, req.originalUrl); res.destroy(); }
 });
 router.post('/admin/test-mail', requireAdmin, async (req, res) => {
   if (!mailer.enabled()) return res.status(400).json({ error: 'البريد غير مفعّل' });

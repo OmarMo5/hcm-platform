@@ -74,6 +74,8 @@ app.get('/healthz', (_req, res) => { res.setHeader('Cache-Control', 'no-store');
 
 app.use(auth.attachUser);
 app.use('/api', router);
+// Unknown API addresses answer with a clear 404 instead of the sign-in page.
+app.use('/api', (_req, res) => res.status(404).json({ error: 'not found' }));
 
 // Brand logo: public so it can appear on the sign-in page too.
 const brandLogo = () => ['logo.png', 'logo.jpg', 'logo.webp', 'logo.svg'].map(f => path.join(PUBLIC, f)).find(f => fs.existsSync(f));
@@ -174,8 +176,8 @@ if (HTTPS) {
 } else {
   app.listen(PORT, '0.0.0.0', () => banner('http', PORT)).on('error', portBusy(PORT, true));
 }
-// Stop cleanly (service stop, host restart, Ctrl+C): finish the database file instead of leaving it mid-write.
-for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => { try { db.close(); } catch (_) {} process.exit(0); });
+// Clean shutdown (service stop, host restart, Ctrl+C) is handled in src/db.js, which folds the
+// write-ahead log back into platform.db and closes it before exiting.
 
 notify.startScheduler();
 backup.startScheduler();

@@ -173,7 +173,21 @@ function digests() {
     }
   } catch (e) { console.error('[digest]', e); }
 }
+// Weekly: remind admins to download a backup when none was downloaded in the last OFFSITE_DAYS days,
+// because the automatic backups live on the same server as the data.
+function offsiteReminder() {
+  try {
+    const backup = require('./backup');
+    if (new Date().getHours() < 9 || !backup.list().length || !backup.offsiteDue()) return;
+    if (!once('offsite:' + Math.floor(Date.now() / (backup.OFFSITE_DAYS * 86400000)))) return;
+    const last = backup.lastDownload();
+    notify(owners(getConfig()), { kind: 'backup', title: 'نزّل نسخة احتياطية واحفظها خارج الخادم',
+      body: (last ? 'آخر تنزيل كان ' + last.at.slice(0, 10) : 'لم تُنزَّل أي نسخة بعد') + ' · الإدارة ← النظام ← النسخ الاحتياطي ← «نسخة كاملة»', link: 'admin' });
+  } catch (e) { console.error('[offsite]', e); }
+}
 function startScheduler() {
+  setTimeout(offsiteReminder, 35000).unref();
+  setInterval(offsiteReminder, 3600000).unref();
   setInterval(digests, 3600000).unref();
   setTimeout(digests, 20000).unref();
   setTimeout(reminders, 15000).unref();
@@ -183,4 +197,4 @@ function startScheduler() {
   setInterval(overdueActions, 3600000).unref();
   setInterval(reminders, 3600000).unref();
 }
-module.exports = { notify, onChanges, reminders, digests, overdueActions, obligationsAndExpiries, startScheduler };
+module.exports = { offsiteReminder, notify, onChanges, reminders, digests, overdueActions, obligationsAndExpiries, startScheduler };
