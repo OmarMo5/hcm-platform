@@ -622,6 +622,57 @@ test('security: wrong 2FA codes are limited per account, not per sign-in', async
   assert.equal((await c.get('/api/me')).status, 401);
 });
 
+/* ---------- backups and keep-alive ---------- */
+const runNode = (args, env = {}) => require('node:child_process').spawnSync(process.execPath, ['--disable-warning=ExperimentalWarning', ...args],
+  { cwd: ROOT, env: { ...process.env, DATA_DIR: dataDir, ...env }, encoding: 'utf8' });
+
+test('keep-alive: /healthz answers without signing in', async () => {
+  const r = await client().get('/healthz');
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.data, { ok: true });
+});
+
+test('backups: the cron script makes a checked backup while the server runs', async () => {
+  const before = (await S.owner.get('/api/admin/system')).data.backups.length;
+  const r = runNode(['scripts/backup.js']);
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /Backup OK: platform-/);
+  const after = (await S.owner.get('/api/admin/system')).data;
+  assert.equal(after.backups.length, before + 1);
+  assert.equal(after.totpKey, 'file');
+  // the copy opens and holds the accounts
+  const { DatabaseSync } = require('node:sqlite');
+  const d = new DatabaseSync(path.join(after.backupDir, after.backups[0].name), { readOnly: true });
+  assert.ok(d.prepare('SELECT COUNT(*) AS n FROM users').get().n >= 3);
+  d.close();
+  // --if-needed: today's backup exists, so nothing new and no output
+  const again = runNode(['scripts/backup.js', '--if-needed']);
+  assert.equal(again.status, 0);
+  assert.equal(again.stdout.trim(), '');
+  assert.equal((await S.owner.get('/api/admin/system')).data.backups.length, before + 1);
+});
+
+test('2FA key: pasting totp.key into TOTP_KEY keeps every code working', async () => {
+  // work on a restored copy, as after moving servers: backup file + key, no totp.key in the folder
+  const sys = (await S.owner.get('/api/admin/system')).data;
+  const moved = fs.mkdtempSync(path.join(os.tmpdir(), 'hcm-moved-'));
+  fs.copyFileSync(path.join(sys.backupDir, sys.backups[0].name), path.join(moved, 'platform.db'));
+  const key = fs.readFileSync(path.join(dataDir, 'totp.key'), 'utf8').trim();
+  const probe = `const sec = require('./src/security'); const { db } = require('./src/db');
+    const u = db.prepare("SELECT id, totp_secret FROM users WHERE email = 'admin2@test.sa'").get();
+    console.log(JSON.stringify({ src: sec.KEY_SOURCE, ok: sec.verifyTotp(u.totp_secret, process.argv[1], u.id), sealed: u.totp_secret }));`;
+  const go = (code, env) => { const r = runNode(['-e', probe, code], { DATA_DIR: moved, LOG_TO_FILE: 'false', ...env }); assert.equal(r.status, 0, r.stderr); return { ...JSON.parse(r.stdout.trim().split('\n').pop()), err: r.stderr }; };
+  const a = go(totp(S.admin2Secret), { TOTP_KEY: key });
+  assert.equal(a.src, 'env');
+  assert.equal(a.ok, true, 'the code still works with the key in TOTP_KEY');
+  assert.ok(!fs.existsSync(path.join(moved, 'totp.key')), 'no new key file is made when TOTP_KEY is set');
+  // a wrong key cannot open the secrets, and says so
+  const b = go(totp(S.admin2Secret, -1), { TOTP_KEY: 'f'.repeat(64) });
+  assert.equal(b.ok, false);
+  assert.match(b.err, /cannot be opened with the current key/);
+  fs.rmSync(moved, { recursive: true, force: true });
+});
+
 // keep last: it uses up this address's allowance
 test('security: one address is slowed down after many failed sign-ins and sign-ups', async () => {
   let blocked = 0;

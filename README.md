@@ -165,7 +165,7 @@ Settings are environment variables. The platform reads them from `.env` in the p
 | `SESSION_DAYS` | `14` | Maximum session length in days. |
 | `SESSION_IDLE_MINUTES` | `60` | Sign-out after this many minutes of inactivity. |
 | `COOKIE_SECURE` | auto | `true` forces the Secure cookie flag (HTTPS only). |
-| `TOTP_KEY` | auto | Encryption key for 2FA secrets. If unset, a key is generated in `DATA_DIR/totp.key`. See [Security](#security). |
+| `TOTP_KEY` | auto | Encryption key for 2FA secrets. If unset, a key is generated in `DATA_DIR/totp.key`. Paste that file's 64 characters here to move the key into the settings. See [Data, backups and restore](#data-backups-and-restore). |
 
 **HTTPS (built-in)**
 
@@ -235,9 +235,9 @@ Data is kept in the `hcm-data` volume. Put a reverse proxy that provides HTTPS (
 
 Run `npm start` under a process manager (systemd or pm2). Point `DATA_DIR` to a persistent folder that is included in your backups.
 
-### cPanel (Setup Node.js App)
+### cPanel (Application Manager or Setup Node.js App)
 
-This works only if the host offers **Node.js 22.13 or newer**.
+This works only if the host offers **Node.js 22.13 or newer**. With **Application Manager** (Passenger), the startup file is `app.js`; with **Setup Node.js App** use `app.js` or `server.js`.
 
 1. Upload the project **without** `node_modules`, `data` and `.env` to a folder **outside** `public_html`, e.g. `~/hcm-platform`.
 2. Create an empty data folder, e.g. `~/hcm-data`.
@@ -256,7 +256,16 @@ This works only if the host offers **Node.js 22.13 or newer**.
 6. Make sure AutoSSL covers the domain.
 7. Check the setup: open `https://<your-domain>/api/auth/config` and confirm it shows `"domains":["asc.sa"]`.
 
-Notes for shared hosting: the host may stop the app when it is idle, which can delay scheduled backups and reminders. Live updates may also be delayed by the host's buffering.
+8. Add the two cron jobs below (**cPanel → Cron Jobs**).
+
+**Cron jobs (important on cPanel).** The host stops the app after a few idle minutes. While it is stopped, daily backups, reminders and scheduled reports do not run. Two cron jobs fix this:
+
+| Schedule | Command | Why |
+|---|---|---|
+| `*/5 * * * *` | `curl -fsS https://<your-domain>/healthz > /dev/null` | Keeps the app running, so reminders and reports go out on time. |
+| `30 2 * * *` | `cd ~/hcm-platform && DATA_DIR=$HOME/hcm-data /opt/cpanel/ea-nodejs22/bin/node --disable-warning=ExperimentalWarning scripts/backup.js --if-needed` | Daily backup even if the app is stopped. Prints nothing when the day's backup already exists, so cron only emails you on a new backup or a failure. |
+
+Adjust the domain, the folders and the Node path (`which node` in the cPanel terminal) to your server. Live updates may also be delayed by the host's buffering.
 
 ### Recommended production setup
 
@@ -285,7 +294,11 @@ data/
 **Backups**
 - Every day the platform saves a consistent copy of the database (`VACUUM INTO`) and the uploads. The latest `BACKUP_KEEP` copies are kept.
 - Admins can list, download and create backups from **Admin → System**.
+- Every new backup is opened and checked (`quick_check`). A damaged copy is deleted and the failure is logged.
+- `node scripts/backup.js` makes a backup from the command line (safe while the platform runs). `--if-needed` skips it when today's backup exists; `--list` shows the backups. Use it in cron on hosts that stop idle apps.
+- Backups live on the same server by default. Download one regularly (or point `BACKUP_DIR` to another disk) so a server failure does not take the data and the backups together.
 - Keep a separate, secure copy of `totp.key` (or set `TOTP_KEY`). Without it, users' authenticator codes stop working after a restore. Admins can still reset 2FA for each user.
+- To move the key into the settings: copy the 64 characters in `totp.key` into `TOTP_KEY` and restart. Existing 2FA keeps working, and the key no longer depends on the data folder. Admin → System shows where the key is kept.
 
 **Restore**
 1. Stop the platform.
@@ -384,7 +397,8 @@ src/
   push.js              Web Push
   exports.js           evidence packs, monthly report, retention policy
   mailer.js            SMTP email
-  backup.js            daily backups
+  backup.js            daily backups (checked after each copy)
+  paths.js             data folder locations
   events.js            live-update fan-out
   tls.js               self-signed certificate for local HTTPS
   zip.js               ZIP writer for evidence packs
@@ -397,6 +411,7 @@ public/
   vendor/              SheetJS for Excel import
 scripts/
   user.js              account management CLI
+  backup.js            backup from the command line / cron
   seed-demo.js         demo data
   windows/             service install, status, uninstall and update scripts
 test/api.test.js       end-to-end API tests

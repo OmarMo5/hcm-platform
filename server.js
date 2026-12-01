@@ -67,6 +67,11 @@ app.use((req, res, next) => {
   next();
 });
 
+// Keep-alive / health check for a cron job or monitor (no data, no session needed).
+// On cPanel, calling it every few minutes keeps the app from being stopped when idle,
+// so daily backups, reminders and scheduled reports run on time.
+app.get('/healthz', (_req, res) => { res.setHeader('Cache-Control', 'no-store'); res.json({ ok: true }); });
+
 app.use(auth.attachUser);
 app.use('/api', router);
 

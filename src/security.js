@@ -15,14 +15,27 @@ db.exec(`CREATE TABLE IF NOT EXISTS login_events (
 
 /* ---------- 2FA secrets are stored encrypted (AES-256-GCM) ----------
    The key comes from TOTP_KEY, or from DATA_DIR/totp.key (created on first run). The key file is never
-   part of the backups, so a copied database or backup file alone does not reveal anyone's codes. */
-function loadKey() {
-  if (process.env.TOTP_KEY) return crypto.createHash('sha256').update(process.env.TOTP_KEY).digest();
-  const file = path.join(DATA_DIR, 'totp.key');
-  if (!fs.existsSync(file)) fs.writeFileSync(file, crypto.randomBytes(32).toString('hex'), { mode: 0o600, flag: 'wx' });
-  return Buffer.from(fs.readFileSync(file, 'utf8').trim(), 'hex');
+   part of the backups, so a copied database or backup file alone does not reveal anyone's codes.
+   Moving the key into TOTP_KEY: paste the 64-character contents of totp.key as TOTP_KEY. Values sealed
+   with the file key (or with an older TOTP_KEY form) still open and are re-sealed with the new key. */
+const KEY_FILE = path.join(DATA_DIR, 'totp.key');
+const HEX64 = /^[0-9a-f]{64}$/i;
+const sha256 = s => crypto.createHash('sha256').update(s).digest();
+const fileKey = () => { try { const t = fs.readFileSync(KEY_FILE, 'utf8').trim(); return HEX64.test(t) ? Buffer.from(t, 'hex') : null; } catch (_) { return null; } };
+function loadKeys() {
+  const env = (process.env.TOTP_KEY || '').trim();
+  if (env) {
+    const main = HEX64.test(env) ? Buffer.from(env, 'hex') : sha256(env);
+    return { source: 'env', keys: [main, ...(HEX64.test(env) ? [sha256(env)] : []), fileKey()].filter(Boolean) };
+  }
+  if (!fs.existsSync(KEY_FILE)) fs.writeFileSync(KEY_FILE, crypto.randomBytes(32).toString('hex'), { mode: 0o600, flag: 'wx' });
+  const k = fileKey();
+  if (!k) throw new Error(KEY_FILE + ' is not a valid key (64 hex characters expected)');
+  return { source: 'file', keys: [k] };
 }
-const KEY = loadKey();
+const { source: KEY_SOURCE, keys: KEYS } = loadKeys();
+const KEY = KEYS[0];
+if (KEY_SOURCE === 'file') console.log('[2fa] The 2FA key is in ' + KEY_FILE + ' and is not part of the backups — keep a copy of it somewhere safe, or put it in the TOTP_KEY setting.');
 const PREFIX = 'enc1:';
 function seal(plain) {
   if (!plain) return plain;
@@ -30,20 +43,36 @@ function seal(plain) {
   const ct = Buffer.concat([c.update(String(plain), 'utf8'), c.final()]);
   return PREFIX + Buffer.concat([iv, c.getAuthTag(), ct]).toString('base64');
 }
+// Returns { plain, key } — key is the index in KEYS that opened it (0 = current key).
+function open(stored) {
+  const b = Buffer.from(String(stored).slice(PREFIX.length), 'base64');
+  for (let i = 0; i < KEYS.length; i++) {
+    try {
+      const d = crypto.createDecipheriv('aes-256-gcm', KEYS[i], b.subarray(0, 12)); d.setAuthTag(b.subarray(12, 28));
+      return { plain: Buffer.concat([d.update(b.subarray(28)), d.final()]).toString('utf8'), key: i };
+    } catch (_) {}
+  }
+  return null; // wrong key: the code simply fails, and an admin can reset the user's 2FA
+}
 function unseal(stored) {
   if (!stored) return null;
   if (!String(stored).startsWith(PREFIX)) return stored; // older plaintext value (encrypted at start-up below)
-  try {
-    const b = Buffer.from(stored.slice(PREFIX.length), 'base64');
-    const d = crypto.createDecipheriv('aes-256-gcm', KEY, b.subarray(0, 12)); d.setAuthTag(b.subarray(12, 28));
-    return Buffer.concat([d.update(b.subarray(28)), d.final()]).toString('utf8');
-  } catch (_) { return null; } // wrong key: the code simply fails, and an admin can reset the user's 2FA
+  return open(stored)?.plain ?? null;
 }
+let unreadable = 0;
 for (const u of db.prepare('SELECT id, totp_secret, totp_pending FROM users WHERE totp_secret IS NOT NULL OR totp_pending IS NOT NULL').all()) {
-  const enc = v => v && !String(v).startsWith(PREFIX) ? seal(v) : v;
-  if (enc(u.totp_secret) !== u.totp_secret || enc(u.totp_pending) !== u.totp_pending)
-    db.prepare('UPDATE users SET totp_secret = ?, totp_pending = ? WHERE id = ?').run(enc(u.totp_secret), enc(u.totp_pending), u.id);
+  // plaintext → sealed; sealed with an older key → sealed again with the current key
+  const enc = v => {
+    if (!v) return v;
+    if (!String(v).startsWith(PREFIX)) return seal(v);
+    const o = open(v);
+    if (!o) { unreadable++; return v; }
+    return o.key === 0 ? v : seal(o.plain);
+  };
+  const s = enc(u.totp_secret), p = enc(u.totp_pending);
+  if (s !== u.totp_secret || p !== u.totp_pending) db.prepare('UPDATE users SET totp_secret = ?, totp_pending = ? WHERE id = ?').run(s, p, u.id);
 }
+if (unreadable) console.warn('[2fa] ' + unreadable + ' saved 2FA secret(s) cannot be opened with the current key (TOTP_KEY / totp.key changed?). Restore the old key, or reset 2FA for those users.');
 
 /* ---------- base32 + TOTP ---------- */
 const B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
@@ -113,4 +142,4 @@ function logLogin(req, { user, email, ok, method, reason }) {
 }
 const loginLog = (limit = 200) => db.prepare('SELECT e.*, u.name AS user_name FROM login_events e LEFT JOIN users u ON u.id = e.user_id ORDER BY e.id DESC LIMIT ?').all(limit);
 
-module.exports = { seal, totp, verifyTotp, lockedOut, codeFailed, codeOk, newSecret, newRecoveryCodes, useRecoveryCode, issueTicket, readTicket, tickets, logLogin, loginLog };
+module.exports = { KEY_SOURCE, seal, totp, verifyTotp, lockedOut, codeFailed, codeOk, newSecret, newRecoveryCodes, useRecoveryCode, issueTicket, readTicket, tickets, logLogin, loginLog };

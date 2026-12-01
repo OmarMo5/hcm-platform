@@ -3865,6 +3865,10 @@ function systemSection() {
       h('div', {class:'u-head'}, h('div', {}, h('h2', {}, 'النسخ الاحتياطي'), h('p', {class:'sub'}, 'نسخة تلقائية يوميًا من قاعدة البيانات والملفات، ويُحتفظ بآخر ' + d.backupKeep + ' نسخة')),
         h('button', {type:'button', class:'primary', disabled:SYS.busy, onclick:async () => { SYS.busy = true; render(); try { await window.hcmAccount.backupNow(); toast('أُنشئت نسخة احتياطية'); logEvent('نسخة احتياطية يدوية'); } catch (e) { toast(e.message); } SYS.busy = false; SYS.data = null; loadSystem(); }}, SYS.busy ? 'جارٍ النسخ…' : 'إنشاء نسخة الآن')),
       h('p', {class:'small muted', style:'margin:0 0 12px'}, 'مكان الحفظ: ', code(d.backupDir), ' · للحماية من تلف الجهاز اجعل المكان قرصًا آخر أو مجلدًا متزامنًا (OneDrive) عبر الإعداد ', code('BACKUP_DIR')),
+      d.totpKey === 'file' ? h('p', {class:'small', style:'margin:0 0 12px;padding:10px 12px;border-radius:8px;background:var(--warn-bg);color:var(--warn)'},
+        'مهم: مفتاح التحقق بخطوتين محفوظ في الملف ', code('totp.key'), ' داخل مجلد البيانات، ولا يدخل في النسخ الاحتياطية عن قصد. احتفظ بنسخة منه في مكان آمن خارج الخادم، أو ضع محتواه في الإعداد ', code('TOTP_KEY'),
+        '. بدونه تتوقف رموز التحقق بخطوتين عند كل المستخدمين بعد الاسترجاع.')
+      : h('p', {class:'small muted', style:'margin:0 0 12px'}, 'مفتاح التحقق بخطوتين مضبوط في الإعداد ', code('TOTP_KEY'), ' · احتفظ بنسخة منه في مكان آمن خارج الخادم.'),
       d.backups.length ? h('div', {class:'tbl'}, h('table', {}, h('thead', {}, h('tr', {}, ['النسخة', 'التاريخ', 'الحجم', ''].map(t2 => h('th', {}, t2)))),
         h('tbody', {}, d.backups.map((b, i) => h('tr', {}, h('td', {dir:'ltr', style:'text-align:start'}, b.name, i === 0 ? h('span', {class:'pill p-ok', style:'margin-inline-start:8px'}, 'الأحدث') : null), h('td', {class:'mute'}, dtFmt.format(new Date(b.at))), h('td', {class:'mute'}, fmtSize(b.size)),
           h('td', {}, h('a', {href:'/api/admin/backups/' + encodeURIComponent(b.name), download:b.name, class:'link'}, 'تنزيل')))))))

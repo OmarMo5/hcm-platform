@@ -3,12 +3,10 @@ const path = require('path');
 const fs = require('fs');
 const { DatabaseSync } = require('node:sqlite'); // built into Node.js — nothing to compile
 
-const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, '..', 'data');
-const UPLOAD_DIR = path.join(DATA_DIR, 'uploads');
+const { DATA_DIR, UPLOAD_DIR, DB_FILE } = require('./paths');
 fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 
 const crypto = require('crypto');
-const DB_FILE = path.join(DATA_DIR, 'platform.db');
 const WAL = DB_FILE + '-wal', SHM = DB_FILE + '-shm', STATE = path.join(DATA_DIR, '.db-state.json');
 
 /*

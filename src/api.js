@@ -464,7 +464,7 @@ router.post('/admin/users/:id/reset-2fa', requireAdmin, (req, res) => {
 router.delete('/admin/errors', requireAdmin, (_req, res) => { errlog.clear(); res.json({ ok: true }); });
 router.get('/admin/system', requireAdmin, (req, res) => {
   res.json({ mail: mailer.enabled(), mailMode: process.env.SMTP_HOST === 'log' ? 'log' : mailer.enabled() ? 'smtp' : 'off', appUrl: mailer.appUrl(),
-    https: req.secure, backupDir: backup.DIR, backupKeep: backup.KEEP, backups: backup.list() });
+    https: req.secure, backupDir: backup.DIR, backupKeep: backup.KEEP, backups: backup.list(), totpKey: sec.KEY_SOURCE });
 });
 router.post('/admin/backups', requireAdmin, (_req, res) => {
   try { res.json(backup.run()); } catch (e) { res.status(500).json({ error: 'تعذّر إنشاء النسخة: ' + e.message }); }
