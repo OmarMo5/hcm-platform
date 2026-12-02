@@ -392,7 +392,11 @@ const targetOf = k => { const t = cfg().targets?.[k]; return t && t.rate != null
 const withTarget = (values, k) => { const t = targetOf(k); return t == null ? {...(values || {})} : {...(values || {}), required_rate:t}; };
 const initials = name => { const w = name.replace(/^(شركة|الشركة|مؤسسة)\s+/, '').split(/\s+/).filter(Boolean).map(x => x.replace(/^ال(?=..)/, '')); return (w[0] || '?').slice(0, 1) + (w[1] ? w[1].slice(0, 1) : ''); };
 const BUILTIN_LOGOS = new Set(DEFAULT_COMPANIES.map(x => x.logo));
-const logoEl = co => co && co.logo ? (BUILTIN_LOGOS.has(co.logo)
+// a built-in company saved without a logo (older or seeded settings) still shows its own logo
+const BUILTIN_BY_KEY = Object.fromEntries(DEFAULT_COMPANIES.map(x => [x.key, x.logo]));
+const withLogo = co => co && !co.logo && BUILTIN_BY_KEY[co.key] ? {...co, logo:BUILTIN_BY_KEY[co.key]} : co;
+const logoEl = c0 => { const co = withLogo(c0); return logoElRaw(co); };
+const logoElRaw = co => co && co.logo ? (BUILTIN_LOGOS.has(co.logo)
   ? h('span', {class:'lg-pair'}, h('img', {class:'lg-l', src:'/_blob/' + co.logo, alt:'شعار ' + co.name}), h('img', {class:'lg-d', src:'/_blob/' + co.logo + '?theme=dark', alt:'', 'aria-hidden':'true'}))
   : h('img', {src:'/_blob/' + encodeURIComponent(co.logo), alt:'شعار ' + co.name})) : h('span', {class:'mono', style:'background:' + COLORS[coIndex(co?.key) % COLORS.length], 'aria-hidden':'true'}, initials(co?.name || '?'));
 
@@ -2215,7 +2219,7 @@ function renderGroup(root) {
   const atRisk = got.filter(({a:{values:v}, c}) => v.band === 'أحمر' || v.band === 'أخضر منخفض' || v.wps_compliance < wpsLimitOf(c.key)).length;
   const wpsBreach = got.some(({a:{values:v}, c}) => v.wps_compliance < wpsLimitOf(c.key));
   root.append(h('div', {class:'page-h'},
-    h('div', {}, h('h2', {}, 'لوحة المجموعة · ' + periodLabel(p), got.some(r => r.a.sample) ? h('span', {class:'pill p-warn', style:'margin-inline-start:8px;font-size:.75rem;vertical-align:middle'}, 'بيانات تجريبية') : null),
+    h('div', {}, h('h2', {}, 'لوحة المجموعة ', h('span', {class:'nowrap'}, '· ' + periodLabel(p)), got.some(r => r.a.sample) ? h('span', {class:'pill p-warn', style:'margin-inline-start:8px;font-size:.75rem;vertical-align:middle'}, 'بيانات تجريبية') : null),
       h('p', {}, fmtInt(atRisk) + ' من ' + fmtInt(got.length) + ' شركات معتمدة تحتاج تدخلاً، وفجوة التوطين ' + fmtInt(gap) + ' موظفاً سعودياً.' + (got.length < cos.length ? ' لم تُعتمد بعد ' + (cos.length - got.length) + ' شركات.' : ''))),
     h('div', {class:'row'}, h('a', {class:'btn-link', href:'#report'}, icon('print', 16), 'تقرير للطباعة'), h('button', {type:'button', onclick:exportWorkbook}, 'تصدير إلى إكسل'),
     periodNav(p, periods, v => { S.dashPeriod = v; render(); }, groupPeriodOpts()))));
@@ -2424,7 +2428,7 @@ function renderOverview(root, key) {
   const v = a.values, ar = actualRate(v), g = gapOf(v), wl = wpsLimitOf(key);
   const total = +v.total_employees || 0, sc = +v.saudi_counted || 0, snc = +v.saudi_not_counted || 0, non = Math.max(0, total - sc - snc);
   const k = kpi;
-  root.append(h('div', {class:'page-h'}, h('div', {}, h('h2', {style:'font-size:1.1rem'}, 'آخر بيانات معتمدة · ' + periodLabel(a.period), a.sample ? h('span', {class:'pill p-warn', style:'margin-inline-start:8px;font-size:.72rem;vertical-align:middle'}, 'تجريبية') : null),
+  root.append(h('div', {class:'page-h'}, h('div', {}, h('h2', {style:'font-size:1.1rem'}, 'آخر بيانات معتمدة ', h('span', {class:'nowrap'}, '· ' + periodLabel(a.period)), a.sample ? h('span', {class:'pill p-warn', style:'margin-inline-start:8px;font-size:.72rem;vertical-align:middle'}, 'تجريبية') : null),
     h('p', {}, a.approvedAt ? 'اعتُمدت في ' + fmtDay(a.approvedAt) : '')), h('div', {class:'row', style:'margin:0;gap:8px'}, canManageActions(key) ? h('button', {type:'button', class:'btn-soft', onclick:() => actionDialog(null, {company:key, period:a.period})}, '+ إجراء تصحيحي') : null, h('a', {class:'btn-link', href:'#report-' + key, onclick:() => { S.dashPeriod = a.period; }}, icon('print', 16), 'تقرير للطباعة'))));
   const expiring = (v.iqama_exp_30 || 0) + (v.permits_exp_30 || 0);
   root.append(h('section', {class:'kpis'},

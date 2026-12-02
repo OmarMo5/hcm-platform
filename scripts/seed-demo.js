@@ -56,8 +56,11 @@ const audit = (at, by, action, company, period, detail) =>
 /* ---------- config ---------- */
 const cfg = getDoc('config/app') || {};
 const DEFAULT_COMPANIES = [
-  { key: 'holding', name: 'مجموعة السلام القابضة' }, { key: 'contracting', name: 'السلام للمقاولات والديكورات' },
-  { key: 'trading', name: 'شركة السلام' }, { key: 'logistics', name: 'أسوة' }, { key: 'tech', name: 'السلام للبحث والتطوير' }];
+  { key: 'holding', name: 'مجموعة السلام القابضة', logo: '7fae0a00b834aa5a9877625477c61cb8' },
+  { key: 'contracting', name: 'السلام للمقاولات والديكورات', logo: '94ba595883f3332eeda2d64c148724d1' },
+  { key: 'trading', name: 'شركة السلام', logo: 'a23dd6e6a91ed5064eca9c0cffd62a58' },
+  { key: 'logistics', name: 'أسوة', logo: '88aefc5e8cf7311e57df8031717c2a86' },
+  { key: 'tech', name: 'السلام للبحث والتطوير', logo: '3e796898106d4e959e7b360bf42931f9' }];
 cfg.companies = cfg.companies && cfg.companies.length ? cfg.companies : DEFAULT_COMPANIES;
 cfg.access = cfg.access || {};
 for (const c of cfg.companies) cfg.access[c.key] = { managers: cfg.access[c.key]?.managers || [], hr: cfg.access[c.key]?.hr || [] };

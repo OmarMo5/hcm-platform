@@ -200,6 +200,11 @@ h1,h2,h3,.h2{font-family:var(--f-display)}
 .stepper li.now{color:var(--ink);font-weight:800}
 .stepper li.back .b{background:var(--bad-bg);color:var(--bad);border-color:var(--bad)}
 .stepper li.back{color:var(--bad)}
+/* phones: number on top, label under it, so three steps fit without spilling past the card */
+@media (max-width:560px){
+  .stepper li{flex-direction:column;gap:6px;min-width:0;text-align:center;font-size:.74rem;line-height:1.35;position:relative}
+  .stepper li:not(:last-child)::after{position:absolute;top:13px;inset-inline-start:calc(50% + 20px);inset-inline-end:calc(-50% + 20px);margin:0}
+}
 .subtabs{display:inline-flex;gap:6px;overflow-x:auto;max-width:100%;align-self:flex-start;padding:2px}
 .subtabs button{border-radius:999px;background:var(--glass);border:1px solid var(--line);color:var(--muted);padding:6px 18px;white-space:nowrap;font-weight:700;min-height:38px}
 .subtabs button:hover{color:var(--purple);border-color:var(--purple-line)}
@@ -1920,7 +1925,8 @@ html.dr-lock,html.dr-lock body{overflow:hidden}
 [data-skin="alt"] .pc-logo:not(.sq),[data-skin="alt"] .co-id .logo,[data-skin="alt"] .adm-co .logo{width:72px;height:72px;padding:0;background:transparent;border:0;border-radius:0;box-shadow:none;flex:none;overflow:visible}
 .pc-logo img,.co-id .logo img,.adm-co .logo img,.ct-logo img,.co-card .logo img,.cd-logo img{width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;background:none;border-radius:0}
 .lg-pair{display:contents}
-.lg-pair .lg-d{display:none}
+/* light theme shows only the light logo; `:root … img` outranks `.co-id .logo img{display:block}` so the dark copy never shows next to it */
+:root .lg-pair img.lg-d{display:none}
 .co-id .logo,[data-skin="alt"] .co-id .logo{width:120px;height:120px}
 .ct-logo{width:88px;height:88px}
 .fcard-top .pc-logo{width:72px;height:72px;padding:0}
@@ -2031,3 +2037,8 @@ html.dr-lock,html.dr-lock body{overflow:hidden}
 .go-r.low .go-v b{color:var(--bad)}
 @media (max-width:1000px){.go-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:640px){.go-r{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"n v" "t t";row-gap:6px}.go-n{grid-area:n}.go-t{grid-area:t}.go-v{grid-area:v;flex-direction:row;align-items:baseline;gap:8px}}
+
+/* keeps a short run (e.g. "· أكتوبر 2026") together when a heading wraps */
+.nowrap{white-space:nowrap}
+/* month picker label ("ديسمبر 2026") stays on one line on phones */
+.mp-t{white-space:nowrap}
