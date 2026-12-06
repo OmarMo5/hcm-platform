@@ -179,7 +179,10 @@ function offsiteReminder() {
   try {
     const backup = require('./backup');
     if (new Date().getHours() < 9 || !backup.list().length || !backup.offsiteDue()) return;
-    if (!once('offsite:' + Math.floor(Date.now() / (backup.OFFSITE_DAYS * 86400000)))) return;
+    // at most once every OFFSITE_DAYS days (counted from the last reminder, not by calendar week)
+    const prev = db.prepare("SELECT MAX(created_at) AS at FROM notif_keys WHERE key LIKE 'offsite:%'").get()?.at;
+    if (prev && Date.now() - new Date(prev) < backup.OFFSITE_DAYS * 86400000) return;
+    if (!once('offsite:' + new Date().toISOString().slice(0, 10))) return;
     const last = backup.lastDownload();
     notify(owners(getConfig()), { kind: 'backup', title: 'نزّل نسخة احتياطية واحفظها خارج الخادم',
       body: (last ? 'آخر تنزيل كان ' + last.at.slice(0, 10) : 'لم تُنزَّل أي نسخة بعد') + ' · الإدارة ← النظام ← النسخ الاحتياطي ← «نسخة كاملة»', link: 'admin' });
