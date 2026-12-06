@@ -170,6 +170,7 @@ button.busy::before{content:"";width:16px;height:16px;border-radius:50%;border:2
   function paint() {
     const reg = mode === 'register', forgot = mode === 'forgot', reset = mode === 'reset', code = mode === 'code';
     $('title').textContent = code ? 'التحقق بخطوتين' : reg ? 'إنشاء حساب' : forgot ? 'نسيت كلمة المرور' : reset ? 'تعيين كلمة مرور جديدة' : 'تسجيل الدخول';
+    document.title = $('title').textContent + ' · منصة امتثال رأس المال البشري'; // the browser tab names the current step
     $('sub').textContent = reg ? 'بعد إنشاء الحساب يعيّن لك مسؤول المنصة دورك ونطاق الشركات.'
       : forgot ? (cfg.mail ? 'اكتب بريد العمل وسنرسل لك رابطًا لتعيين كلمة مرور جديدة.' : 'إعادة التعيين بالبريد غير مفعّلة في هذه المنصة. تواصل مع مدير رأس المال البشري أو مسؤول المنصة لتعيين كلمة مرور جديدة لك.')
       : reset ? 'اختر كلمة مرور جديدة لا تقل عن 8 أحرف، فيها حروف وأرقام.' : code ? (recovery ? 'اكتب أحد رموز الاسترداد التي حفظتها عند تفعيل التحقق بخطوتين.' : 'اكتب الرمز المكوّن من 6 أرقام من تطبيق المصادقة في جوالك.') : 'استخدم حساب العمل للوصول إلى ملفات الامتثال المصرّح لك بها.';
@@ -286,7 +287,9 @@ button.busy::before{content:"";width:16px;height:16px;border-radius:50%;border:2
       else if (n.nodeType === 1) for (const a of ['alt', 'placeholder', 'title', 'aria-label']) if (n.hasAttribute(a)) { const v = tr(n.getAttribute(a)); if (v !== n.getAttribute(a)) n.setAttribute(a, v); }
     } while ((n = w.nextNode())); };
   document.documentElement.lang = 'en'; document.documentElement.dir = 'ltr';
-  const start = () => { document.title = tr(document.title); walk(document.body);
+  const trTitle = () => { const v = document.title.split(' · ').map(tr).join(' · '); if (v !== document.title) document.title = v; };
+  const start = () => { trTitle(); walk(document.body);
+    new MutationObserver(trTitle).observe(document.querySelector('title'), { childList: true, characterData: true, subtree: true });
     new MutationObserver(list => list.forEach(m => m.type === 'characterData' ? walk(m.target) : m.addedNodes.forEach(walk))).observe(document.body, { subtree: true, childList: true, characterData: true }); };
   if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
 })();

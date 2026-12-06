@@ -36,9 +36,10 @@ app.disable('x-powered-by');
 if (process.env.TRUST_PROXY) app.set('trust proxy', process.env.TRUST_PROXY === 'true' ? 1 : process.env.TRUST_PROXY);
 
 // Content-Security-Policy: scripts only from the platform itself (plus the exact inline scripts of our own pages)
+// Browsers hash inline scripts with line endings normalized to LF, so a page saved with Windows (CRLF) endings must be hashed the same way.
 const inlineScriptHashes = [...new Set(fs.readdirSync(PUBLIC).filter(f => f.endsWith('.html')).flatMap(f =>
   [...fs.readFileSync(path.join(PUBLIC, f), 'utf8').matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)]
-    .map(m => "'sha256-" + require('crypto').createHash('sha256').update(m[1]).digest('base64') + "'")))];
+    .map(m => "'sha256-" + require('crypto').createHash('sha256').update(m[1].replace(/\r\n?/g, '\n')).digest('base64') + "'")))];
 const CSP = ["default-src 'self'", "script-src 'self' " + inlineScriptHashes.join(' '), "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' data: https://fonts.gstatic.com", "img-src 'self' data: blob:", "frame-src 'self' blob:", "worker-src 'self'", "connect-src 'self'",
   "manifest-src 'self'", "object-src 'none'", "base-uri 'self'", "form-action 'self'", "frame-ancestors 'none'"].join('; ');

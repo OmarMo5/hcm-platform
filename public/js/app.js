@@ -1133,7 +1133,7 @@ async function loadNotifs() {
   if (S.auth === 'ready') renderTop();
 }
 const agoFmt = iso => { const m = Math.round((Date.now() - new Date(iso)) / 60000); return m < 1 ? 'الآن' : m < 60 ? 'قبل ' + m + ' دقيقة' : m < 1440 ? 'قبل ' + Math.round(m / 60) + ' ساعة' : fmtDay(iso); };
-const NOTIF_ICON = {submitted:'approvals', endorsed:'approvals', returned:'arrow', approved:'task', deadline:'bell', cert:'book', comment:'chat', action:'task', obligation:'clock', expiry:'doc'};
+const NOTIF_ICON = {submitted:'approvals', endorsed:'approvals', returned:'arrow', approved:'task', deadline:'bell', cert:'book', comment:'chat', action:'task', obligation:'clock', expiry:'doc', backup:'cloud'};
 function bellMenu() {
   if (!liveRuntime || !window.hcmNotify) return null;
   if (!NOTIF.hooked) { NOTIF.hooked = true; window.hcmNotify.on(loadNotifs); }
@@ -2628,7 +2628,9 @@ function entryState2(checks, sec, d, entry) {
 const fmtDelta = (f, a, b) => {
   if (f.t === 'band' || a == null || b == null) return null;
   const dl = a - b; if (!dl) return {t:'بدون تغيير', c:''};
-  const t = f.t === 'pct' ? (dl > 0 ? '+' : '') + (dl * 100).toFixed(1) + ' نقطة' : (dl > 0 ? '+' : '') + (f.t === 'sar' ? fmtSar(dl) : fmtInt(dl));
+  // the signed number is isolated left-to-right, so RTL shows "-1" / "+3" instead of "1-" / "3+"
+  const ltr = x => '⁦' + x + '⁩';
+  const t = f.t === 'pct' ? ltr((dl > 0 ? '+' : '') + (dl * 100).toFixed(1)) + ' نقطة' : ltr((dl > 0 ? '+' : '') + (f.t === 'sar' ? fmtSar(dl) : fmtInt(dl)));
   return {t, c:b && Math.abs(dl / b) > 0.15 ? 'warn' : ''};
 };
 
@@ -3024,7 +3026,7 @@ function renderEntry(root, period, key) {
           if (!d.professions.length && (prev.professions || []).length) d.professions = clone(prev.professions).map(x => ({name:x.name, rate:x.rate}));
           touch(); render(); toast('نُسخت ' + allEmpty.length + ' قيمة من ' + periodLabel(prev.period) + ' · راجع كل قسم وعدّل ما تغيّر');
         }}, icon('copy', 15), ' ابدأ من أرقام ' + periodLabel(prev.period)) : null,
-        (menu => menu)(h('details', {class:'mini-menu'}, h('summary', {class:'btn-soft'}, icon('excel', 15), 'قالب إكسل', icon('down', 13)),
+        (menu => menu)(h('details', {class:'mini-menu', ontoggle:fitMiniMenu}, h('summary', {class:'btn-soft'}, icon('excel', 15), 'قالب إكسل', icon('down', 13)),
           h('div', {class:'nav-set-menu mini-menu-p', role:'menu'},
             h('button', {type:'button', role:'menuitem', onclick:e => { e.target.closest('details').open = false; downloadTemplate(period, key, d); }}, icon('excel', 17), h('span', {}, 'تنزيل القالب لتعبئته')),
             h('button', {type:'button', role:'menuitem', onclick:e => { e.target.closest('details').open = false; importIn.click(); }}, icon('upload', 17), h('span', {}, 'استيراد القالب بعد تعبئته'))))), importIn) : null),
@@ -3798,6 +3800,13 @@ function withHealth(cards, d, xt, c0, https) {
     h('div', {class:'sys-h-t'}, h('b', {}, 'حالة النظام'), h('span', {class:need ? 'warn' : 'ok'}, need ? arCount(need, 'بند واحد يحتاج انتباهك', 'بندان يحتاجان انتباهك', 'بنود تحتاج انتباهك', 'بندًا يحتاج انتباهك') : 'كل شيء يعمل كما ينبغي')),
     h('div', {class:'sys-tiles'}, tiles.map(([id, ic, t2, v, cls]) => h('button', {type:'button', class:'sys-tile ' + cls, onclick:() => document.getElementById(id)?.scrollIntoView({behavior:'smooth', block:'start'})},
       h('span', {class:'st-ic'}, icon(ic, 18)), h('span', {class:'st-t'}, h('small', {}, t2), h('b', {}, v)))))), ...cards];
+}
+// A small dropdown opens towards the side with room: in Arabic and English, and wherever its button sits.
+function fitMiniMenu(e) {
+  const d = e.currentTarget, m = d.querySelector('.mini-menu-p'); if (!m || !d.open) return;
+  m.classList.remove('to-start');
+  const r = m.getBoundingClientRect(), vw = document.documentElement.clientWidth;
+  if (r.left < 8 || r.right > vw - 8) m.classList.add('to-start');
 }
 // after a backup download, reload the system data so «last download» updates
 const refreshSoon = () => setTimeout(() => { SYS.data = null; loadSystem(); }, 1500);

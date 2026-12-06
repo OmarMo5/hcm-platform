@@ -84,7 +84,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
   .tb-in{padding:10px max(16px,env(safe-area-inset-right,0px)) 10px max(20px,env(safe-area-inset-left,0px))}
   .nav{order:3;width:100%;flex:none;justify-content:flex-start}
   .who{margin-inline-start:auto;border:0;padding:0 8px 0 0}
-  .who b,.who small{display:none}
+  .who-id{display:none} /* only the name/role beside the avatar; the notification and account panels inside .who keep their text */
   .brand small{display:none}
   .brand-t{display:none}
   .brand-logo{height:38px}
@@ -714,7 +714,7 @@ html[dir=ltr] .bell-panel{left:auto;right:0}
 .bell-list button:hover{background:var(--soft) !important}
 .bell-list li.unread button{background:var(--brand-soft) !important}
 .bell-ic{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--soft);color:var(--purple)}
-.bell-ic.returned{background:var(--bad-bg);color:var(--bad)} .bell-ic.approved{background:var(--ok-bg);color:var(--ok)} .bell-ic.deadline,.bell-ic.cert{background:var(--warn-bg);color:var(--warn)}
+.bell-ic.returned{background:var(--bad-bg);color:var(--bad)} .bell-ic.approved{background:var(--ok-bg);color:var(--ok)} .bell-ic.deadline,.bell-ic.cert,.bell-ic.backup{background:var(--warn-bg);color:var(--warn)}
 .bell-t{display:flex;flex-direction:column;gap:2px;min-width:0}
 .bell-t b{font-size:.86rem;font-weight:600}
 .bell-t small{font-size:.78rem;color:var(--muted)}
@@ -817,6 +817,8 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:none;bor
 .rp-head img{height:56px;width:auto}
 .rp-head h1{margin:0;font-size:1.5rem}
 .rp-head p{margin:2px 0 0;color:var(--muted)}
+/* phones: logo on its own row, then the title and the date at full width (not one word per line) */
+@media screen and (max-width:560px){.rp-head{flex-wrap:wrap;gap:10px}.rp-head img{height:44px}.rp-head>div{flex:1 1 100%;text-align:start !important}.rp-head h1{font-size:1.25rem}}
 .rp-meta{margin-inline-start:auto;text-align:end;display:flex;flex-direction:column;font-size:.85rem}
 .rp-meta span{color:var(--muted)}
 .report .card{box-shadow:none}
@@ -1268,7 +1270,8 @@ html[dir="ltr"] .prof-d:not([open])>summary svg{transform:rotate(-90deg)}
 .mini-menu{position:relative}
 .mini-menu>summary{list-style:none;cursor:pointer;min-height:40px;padding:0 14px;border-radius:4px}
 .mini-menu>summary::-webkit-details-marker{display:none}
-.mini-menu-p,.nav-set-menu.mini-menu-p{position:absolute;z-index:30;top:calc(100% + 6px);inset-inline-start:auto;inset-inline-end:0;width:260px} /* opens towards the card, not off its edge */
+.mini-menu-p,.nav-set-menu.mini-menu-p{position:absolute;z-index:30;top:calc(100% + 6px);inset-inline-start:auto;inset-inline-end:0;width:260px;max-width:calc(100vw - 32px)} /* opens towards the card, not off its edge */
+.mini-menu-p.to-start,.nav-set-menu.mini-menu-p.to-start{inset-inline-start:0;inset-inline-end:auto} /* set by fitMiniMenu when the other side has no room */
 
 /* ===== corrective actions ===== */
 .act-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
