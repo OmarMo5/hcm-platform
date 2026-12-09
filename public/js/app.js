@@ -641,7 +641,9 @@ const loadXlsx = () => xlsxLoading || (xlsxLoading = new Promise((res, rej) => {
   document.head.append(s);
 }));
 const IMG = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
-const CHUNK = 180000, MAX_FILE = 10 * 1024 * 1024;
+// Pieces stay well under 128 KB per request: hosting firewalls (ModSecurity on cPanel and similar) often
+// refuse or stall bigger request bodies. Several pieces go up at once to keep the total time short.
+const CHUNK = 60000, MAX_FILE = 10 * 1024 * 1024, PARALLEL = 4, PIECE_TIMEOUT = 45000;
 const b64FromBuf = buf => { const bytes = new Uint8Array(buf); let out = ''; for (let i = 0; i < bytes.length; i += 0x8000) out += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(out); };
 async function compressImage(file) {
   const url = URL.createObjectURL(file);
@@ -653,12 +655,34 @@ async function compressImage(file) {
     return await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.85));
   } finally { URL.revokeObjectURL(url); }
 }
-async function storeBlob(blob) {
+// Runs task(i) for i = 0..n-1, at most `limit` at a time; stops at the first failure.
+async function runPool(n, limit, task) {
+  let next = 0, failed = null;
+  const worker = async () => { while (!failed && next < n) { const i = next++; try { await task(i); } catch (e) { failed = failed || e; } } };
+  await Promise.all(Array.from({length:Math.min(limit, n)}, worker));
+  if (failed) throw failed;
+}
+const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => { const e = new Error('timeout'); e.code = 'timeout'; rej(e); }, ms))]);
+const sleepMs = ms => new Promise(r => setTimeout(r, ms));
+// onProgress(done, total) is called after each piece.
+async function storeBlob(blob, onProgress) {
   if (blob.size > MAX_FILE) { const e = new Error('too_large'); e.code = 'too_large'; throw e; }
   const fid = crypto.randomUUID();
   const b64 = b64FromBuf(await blob.arrayBuffer());
   const n = Math.max(1, Math.ceil(b64.length / CHUNK));
-  for (let i = 0; i < n; i++) await S.db.doc('filechunks/' + fid + '_' + i).set({d:b64.slice(i * CHUNK, (i + 1) * CHUNK), i, n, by:S.me});
+  let done = 0;
+  await runPool(n, PARALLEL, async i => {
+    const piece = {d:b64.slice(i * CHUNK, (i + 1) * CHUNK), i, n, by:S.me};
+    for (let attempt = 1; ; attempt++) {
+      try { await withTimeout(S.db.doc('filechunks/' + fid + '_' + i).set(piece), PIECE_TIMEOUT); break; }
+      catch (e) {
+        if (/immutable/.test(e.message || '')) break; // an earlier try that timed out did arrive
+        if (attempt >= 3 || e.message === 'unauthenticated' || (e.status && e.status !== 408 && e.status < 500 && e.status !== 429)) throw e;
+        await sleepMs(1500 * attempt);
+      }
+    }
+    done++; if (onProgress) onProgress(done, n);
+  });
   return {fid, chunks:n, size:blob.size};
 }
 const fileCache = new Map();
@@ -669,9 +693,9 @@ const isPdfBlob = async blob => String.fromCharCode(...new Uint8Array(await blob
 async function fileBlob(a) {
   if (a.id) return (await fetch('/_blob/' + encodeURIComponent(a.id))).blob();
   if (fileCache.has(a.fid)) return fileCache.get(a.fid);
-  let str = '';
-  for (let i = 0; i < a.chunks; i++) { const snap = await S.db.doc('filechunks/' + a.fid + '_' + i).get(); if (!snap.exists) throw new Error('missing'); str += snap.data().d; }
-  const bin = atob(str), u = new Uint8Array(bin.length);
+  const parts = new Array(a.chunks);
+  await runPool(a.chunks, PARALLEL, async i => { const snap = await S.db.doc('filechunks/' + a.fid + '_' + i).get(); if (!snap.exists) throw new Error('missing'); parts[i] = snap.data().d; });
+  const bin = atob(parts.join('')), u = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
   const blob = new Blob([u], {type:safeType(a)});
   fileCache.set(a.fid, blob);
@@ -695,41 +719,59 @@ async function openFile(a) {
 }
 async function uploadFiles(fileList, platform, period, company) {
   if (!S.db) { toast('تعذّر الاتصال بالبيانات'); return; }
-  S.busy = true; render();
+  S.busy = true; S.upMsg = 'جارٍ الرفع…'; render();
+  // progress is written straight into the drop zone's label, so the page is not redrawn for every piece
+  const say = t => { S.upMsg = t; const b = document.querySelector('.me-drop.busy b'); if (b) b.textContent = t; };
   const added = [];
-  for (const file of fileList) {
-    const ext = (file.name.split('.').pop() || '').toLowerCase();
-    const base = {platform, by:S.me, at:nowIso(), privacyAck:true};
-    try {
-      if (ext === 'xlsx' || ext === 'xls') {
-        const X = await loadXlsx();
-        const wb = X.read(await file.arrayBuffer(), {type:'array'});
-        for (const sn of wb.SheetNames) {
-          const csv = X.utils.sheet_to_csv(wb.Sheets[sn]);
-          if (!csv.replace(/[,\s]/g, '')) continue;
-          const r = await storeBlob(new Blob(['\ufeff' + csv], {type:'text/csv'}));
-          added.push({...base, ...r, name:file.name + ' · ' + sn, kind:'excel', contentType:'text/csv'});
-        }
-      } else if (ext === 'csv') {
-        const r = await storeBlob(file);
-        added.push({...base, ...r, name:file.name, kind:'csv', contentType:'text/csv'});
-      } else if (ext === 'pdf' || IMG.includes(file.type)) {
-        const isPdf = ext === 'pdf';
-        const r = await storeBlob(isPdf ? file : (await compressImage(file)) || file);
-        added.push({...base, ...r, name:file.name, kind:isPdf ? 'pdf' : 'image', contentType:isPdf ? 'application/pdf' : 'image/jpeg'});
-      } else toast('نوع غير مدعوم: ' + file.name + ' (المسموح: صور، PDF، إكسل، CSV)');
-    } catch (e) {
-      const code = e && e.code;
-      toast(code === 'too_large' ? 'الملف أكبر من 10 ميجابايت: ' + file.name : code === 'quota_or_state' ? 'امتلأت مساحة التخزين' : 'تعذّر رفع ' + file.name + '، حاول مرة أخرى');
+  try {
+    for (const [k, file] of fileList.entries()) {
+      const ext = (file.name.split('.').pop() || '').toLowerCase();
+      const base = {platform, by:S.me, at:nowIso(), privacyAck:true};
+      const label = fileList.length > 1 ? ' (' + (k + 1) + ' من ' + fileList.length + ')' : '';
+      const prog = (d, n) => say('جارٍ رفع ' + file.name + label + '… ' + Math.round(d / n * 100) + '%');
+      say('جارٍ تجهيز ' + file.name + label + '…');
+      try {
+        if (ext === 'xlsx' || ext === 'xls') {
+          const X = await loadXlsx();
+          const wb = X.read(await file.arrayBuffer(), {type:'array'});
+          for (const sn of wb.SheetNames) {
+            const csv = X.utils.sheet_to_csv(wb.Sheets[sn]);
+            if (!csv.replace(/[,\s]/g, '')) continue;
+            const r = await storeBlob(new Blob(['﻿' + csv], {type:'text/csv'}), prog);
+            added.push({...base, ...r, name:file.name + ' · ' + sn, kind:'excel', contentType:'text/csv'});
+          }
+        } else if (ext === 'csv') {
+          const r = await storeBlob(file, prog);
+          added.push({...base, ...r, name:file.name, kind:'csv', contentType:'text/csv'});
+        } else if (ext === 'pdf' || IMG.includes(file.type)) {
+          const isPdf = ext === 'pdf';
+          const r = await storeBlob(isPdf ? file : (await compressImage(file)) || file, prog);
+          added.push({...base, ...r, name:file.name, kind:isPdf ? 'pdf' : 'image', contentType:isPdf ? 'application/pdf' : 'image/jpeg'});
+        } else toast('نوع غير مدعوم: ' + file.name + ' (المسموح: صور، PDF، إكسل، CSV)');
+      } catch (e) {
+        const code = e && e.code, st = e && e.status;
+        console.error('[upload]', file.name, e);
+        toast(code === 'too_large' ? 'الملف أكبر من 10 ميجابايت: ' + file.name
+          : code === 'quota_or_state' ? 'امتلأت مساحة التخزين'
+          : code === 'timeout' ? 'انقطع الاتصال أثناء رفع ' + file.name + '، تحقق من الإنترنت وحاول مرة أخرى'
+          : st === 403 || st === 413 ? 'رفض الخادم رفع ' + file.name + ' (رمز ' + st + ')، حاول مرة أخرى أو تواصل مع مسؤول المنصة'
+          : 'تعذّر رفع ' + file.name + '، حاول مرة أخرى');
+      }
     }
+    if (added.length) {
+      say('جارٍ حفظ المسودة…');
+      S.draft.attachments = [...(S.draft.attachments || []), ...added];
+      const st = S.subs.get(docId(period, company))?.status;
+      try { await saveSub(period, company, st === 'returned' ? 'returned' : 'draft'); toast('تم رفع ' + added.length + ' ملف وحفظ المسودة'); }
+      catch (e) { toast('رُفعت الملفات لكن تعذّر حفظ المسودة، اضغط «حفظ مسودة»'); S.dirty = true; }
+    }
+  } catch (e) {
+    console.error('[upload]', e);
+    toast('تعذّر إكمال الرفع، حاول مرة أخرى');
+  } finally {
+    // whatever happens, the page never stays stuck on «جارٍ الرفع…»
+    S.busy = false; S.upMsg = null; render();
   }
-  if (added.length) {
-    S.draft.attachments = [...(S.draft.attachments || []), ...added];
-    const st = S.subs.get(docId(period, company))?.status;
-    try { await saveSub(period, company, st === 'returned' ? 'returned' : 'draft'); toast('تم رفع ' + added.length + ' ملف وحفظ المسودة'); }
-    catch (e) { toast('رُفعت الملفات لكن تعذّر حفظ المسودة، اضغط «حفظ مسودة»'); S.dirty = true; }
-  }
-  S.busy = false; render();
 }
 function parseCsv(text) {
   const rows = []; let row = [], cur = '', q = false;
@@ -2892,7 +2934,7 @@ function renderEntry(root, period, key) {
         ondrop:e => { e.preventDefault(); e.currentTarget.classList.remove('over'); if (!S.pdplAck || S.busy) return;
           const fl = [...e.dataTransfer.files].filter(f2 => /\.(png|jpe?g|webp|pdf|xlsx|xls|csv)$/i.test(f2.name)); if (fl.length) uploadFiles(fl, pk, period, key); else toast('نوع الملف غير مدعوم'); }}, fileIn,
         h('span', {class:'me-drop-ic', 'aria-hidden':'true'}, icon(S.pdplAck ? 'upload' : 'lock', 22)),
-        h('b', {}, S.busy ? 'جارٍ الرفع…' : S.pdplAck ? 'اسحب الملفات وأفلتها هنا، أو اختر من جهازك' : 'أكّد الإقرار أعلاه لتفعيل الرفع'),
+        h('b', {}, S.busy ? (S.upMsg || 'جارٍ الرفع…') :S.pdplAck ? 'اسحب الملفات وأفلتها هنا، أو اختر من جهازك' : 'أكّد الإقرار أعلاه لتفعيل الرفع'),
         h('small', {}, ['صور', 'PDF', 'إكسل', 'CSV'].map(x => h('span', {class:'me-type'}, x)), 'حتى 10 ميجابايت للملف')) : null,
       mine.length ? h('div', {class:'files'}, mine.map(([a, i]) => fileCard(a, {onView:x => { S.viewer = x; render(); }, onRemove:editable ? () => { d.attachments.splice(i, 1); if (S.viewer && (S.viewer.fid || S.viewer.id) === (a.fid || a.id)) S.viewer = null; touch(); render(); } : null})))
         : h('p', {class:'muted small', style:'margin:0'}, 'لا توجد مرفقات في هذا القسم بعد.'));
